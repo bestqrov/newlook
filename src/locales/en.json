@@ -609,7 +609,6 @@
   "متوفر عندنا": "Available here",
   "بدّل الخدمة": "Change service",
   "اختار نساء ولا رجال باش تبان الأوقات.": "Choose women or men to see the times.",
-  "غير اللي فاضيين دابا": "Available now only",
   "الحالة دابا": "Live status",
   "الزبناء كيشوفو هاد الحالة فالبروفايل والبحث. كتختفي بوحدها إلا ما بدلتيهاش 3 ساعات.": "Shown on your profile and in search. It disappears after 3 hours without an update.",
   "🟢 فاضي دابا": "🟢 Free",
@@ -642,5 +641,6 @@
   "تحفظات المعلومات.": "Information saved.",
   "جدول النساء/الرجال خاصو يكون داخل أوقات العمل.": "Women/men hours must be within opening hours.",
   "صيفط الحجز للمهني فواتساب": "Send the booking on WhatsApp",
-  "سلام {{business}}، حجزت عندكم عبر نيولوك:\n• الخدمة: {{service}}\n• الموعد: {{when}}\n• الاسم: {{name}}\n• الهاتف: {{phone}}": "Hello {{business}}, I booked with you on NewLook:\n• Service: {{service}}\n• Appointment: {{when}}\n• Name: {{name}}\n• Phone: {{phone}}"
+  "سلام {{business}}، حجزت عندكم عبر نيولوك:\n• الخدمة: {{service}}\n• الموعد: {{when}}\n• الاسم: {{name}}\n• الهاتف: {{phone}}": "Hello {{business}}, I booked with you on NewLook:\n• Service: {{service}}\n• Appointment: {{when}}\n• Name: {{name}}\n• Phone: {{phone}}",
+  "ممكن نستقبلوك دابا": "Can welcome you now"
 }
