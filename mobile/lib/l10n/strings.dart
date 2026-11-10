@@ -1,17 +1,23 @@
 import 'package:flutter/widgets.dart';
 
 import '../api/client.dart';
+import 'strings_more.dart';
 
-/// Tiny i18n: Arabic (default, RTL) and French.
+/// App languages. Arabic is the default (RTL).
+const supportedLangs = ['ar', 'fr', 'en', 'es'];
+
+/// Tiny i18n: Arabic + French here, English + Spanish in strings_more.dart.
 class S {
   const S(this.lang);
   final String lang;
 
-  static S of(BuildContext context) => S(Localizations.localeOf(context).languageCode == 'fr' ? 'fr' : 'ar');
+  static S of(BuildContext context) {
+    final code = Localizations.localeOf(context).languageCode;
+    return S(supportedLangs.contains(code) ? code : 'ar');
+  }
 
   String t(String key, [Map<String, Object?> args = const {}]) {
-    final entry = strings[key];
-    var s = entry?[lang] ?? entry?['ar'] ?? key;
+    var s = strings[key]?[lang] ?? stringsMore[key]?[lang] ?? strings[key]?['ar'] ?? key;
     args.forEach((k, v) => s = s.replaceAll('{$k}', '$v'));
     return s;
   }
@@ -38,6 +44,31 @@ const strings = <String, Map<String, String>>{
   'home.categories': {'ar': 'التخصصات', 'fr': 'Spécialités'},
   'home.inspiration': {'ar': 'إلهام', 'fr': 'Inspiration'},
   'home.find': {'ar': 'لقا البلاصة ديالك', 'fr': 'Trouvez votre adresse'},
+  'home.quick': {'ar': 'ولا غير اختار:', 'fr': 'Ou choisissez :'},
+  'lang.title': {'ar': 'اللغة', 'fr': 'Langue'},
+  'lang.device': {'ar': 'لغة التيليفون', 'fr': 'Langue du téléphone'},
+  'kw.fade': {'ar': 'فيد', 'fr': 'Dégradé'},
+  'kw.classic': {'ar': 'قصة كلاسيكية', 'fr': 'Coupe classique'},
+  'kw.beard': {'ar': 'لحية', 'fr': 'Barbe'},
+  'kw.shave': {'ar': 'حلاقة الراس', 'fr': 'Rasage du crâne'},
+  'kw.color': {'ar': 'صبغة', 'fr': 'Coloration'},
+  'kw.blowdry': {'ar': 'سيشوار', 'fr': 'Brushing'},
+  'kw.haircut': {'ar': 'قص الشعر', 'fr': 'Coupe de cheveux'},
+  'kw.hairstyle': {'ar': 'تسريحة', 'fr': 'Coiffure'},
+  'kw.keratin': {'ar': 'كيراتين', 'fr': 'Kératine'},
+  'kw.facial': {'ar': 'تنظيف البشرة', 'fr': 'Soin du visage'},
+  'kw.mask': {'ar': 'ماسك', 'fr': 'Masque'},
+  'kw.scrub': {'ar': 'تقشير', 'fr': 'Gommage'},
+  'kw.manicure': {'ar': 'مانيكير', 'fr': 'Manucure'},
+  'kw.pedicure': {'ar': 'باديكير', 'fr': 'Pédicure'},
+  'kw.gel': {'ar': 'جل', 'fr': 'Ongles en gel'},
+  'kw.hammam': {'ar': 'حمام مغربي', 'fr': 'Hammam marocain'},
+  'kw.massage': {'ar': 'مساج', 'fr': 'Massage'},
+  'kw.kessa': {'ar': 'كوميرة', 'fr': 'Gommage kessa'},
+  'kw.ghassoul': {'ar': 'غاسول', 'fr': 'Ghassoul'},
+  'kw.makeup': {'ar': 'مكياج', 'fr': 'Maquillage'},
+  'kw.bridal': {'ar': 'مكياج عروس', 'fr': 'Maquillage de mariée'},
+  'kw.evening': {'ar': 'مكياج سهرة', 'fr': 'Maquillage de soirée'},
   'home.men': {'ar': 'رجال', 'fr': 'Hommes'},
   'home.menSub': {'ar': 'حلاقة · فيد · لحية', 'fr': 'Coupe · dégradé · barbe'},
   'home.women': {'ar': 'نساء', 'fr': 'Femmes'},

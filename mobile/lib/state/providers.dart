@@ -43,3 +43,27 @@ class TicketNotifier extends StateNotifier<QueueTicket?> {
 }
 
 final ticketProvider = StateNotifierProvider<TicketNotifier, QueueTicket?>((ref) => TicketNotifier(ref.watch(prefsProvider)));
+
+/// Language chosen in the app ("ar", "fr", "en", "es"), or null to follow the phone.
+class LanguageNotifier extends StateNotifier<String?> {
+  LanguageNotifier(this.prefs) : super(_read(prefs));
+  final SharedPreferences prefs;
+  static const storageKey = 'app_lang';
+  static const allowed = ['ar', 'fr', 'en', 'es'];
+
+  static String? _read(SharedPreferences p) {
+    final v = p.getString(storageKey);
+    return allowed.contains(v) ? v : null;
+  }
+
+  Future<void> set(String? lang) async {
+    state = allowed.contains(lang) ? lang : null;
+    if (state == null) {
+      await prefs.remove(storageKey);
+    } else {
+      await prefs.setString(storageKey, state!);
+    }
+  }
+}
+
+final languageProvider = StateNotifierProvider<LanguageNotifier, String?>((ref) => LanguageNotifier(ref.watch(prefsProvider)));

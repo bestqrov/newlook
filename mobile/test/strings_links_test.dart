@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:newlook/api/client.dart';
 import 'package:newlook/api/models.dart';
+import 'package:newlook/home/suggestions.dart';
 import 'package:newlook/l10n/strings.dart';
+import 'package:newlook/l10n/strings_more.dart';
+import 'package:newlook/values.dart';
 import 'package:newlook/util/links.dart';
 
 void main() {
@@ -31,11 +34,37 @@ void main() {
     expect(S('ar').error(Exception('x')), S('ar').t('err.error'));
   });
 
-  test('every key has ar and fr', () {
+  test('every key exists in all four languages', () {
     for (final e in strings.entries) {
       expect(e.value['ar'], isNotNull, reason: e.key);
       expect(e.value['fr'], isNotNull, reason: e.key);
+      expect(stringsMore[e.key]?['en'], isNotNull, reason: 'en ${e.key}');
+      expect(stringsMore[e.key]?['es'], isNotNull, reason: 'es ${e.key}');
     }
+    expect(stringsMore.keys.where((k) => !strings.containsKey(k)), isEmpty);
+  });
+
+  test('English and Spanish lookups, unknown language falls back to Arabic', () {
+    expect(S('en').t('live.waiting', {'n': 2, 'm': 30}), '2 waiting ≈ 30 min');
+    expect(S('es').t('home.availableNow'), 'Pueden atenderte ahora');
+    expect(S('de').t('home.availableNow'), 'ممكن نستقبلوك دابا');
+  });
+
+  test('every quick-search chip has a translated label', () {
+    for (final key in [null, 'barber', 'women_salon', 'hair', 'skincare', 'nails', 'hammam', 'makeup']) {
+      final list = suggestionsFor(key);
+      expect(list, isNotEmpty);
+      for (final (label, keyword) in list) {
+        expect(strings.containsKey(label), isTrue, reason: label);
+        expect(keyword, isNotEmpty);
+      }
+    }
+  });
+
+  test('city names in every language', () {
+    expect(cityLabel('مراكش', 'en'), 'Marrakesh');
+    expect(cityLabel('طنجة', 'es'), 'Tánger');
+    expect(cityLabel('فاس', 'ar'), 'فاس');
   });
 
   test('waNumber normalises Moroccan numbers', () {

@@ -15,6 +15,17 @@ void main() {
     expect(TicketNotifier(prefs).state, isNull);
   });
 
+  test('chosen language is saved; unknown values mean "follow the phone"', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final n = LanguageNotifier(prefs);
+    expect(n.state, isNull);
+    await n.set('es');
+    expect(LanguageNotifier(prefs).state, 'es');
+    await n.set('xx');
+    expect(LanguageNotifier(prefs).state, isNull);
+  });
+
   test('corrupted stored ticket is ignored', () async {
     SharedPreferences.setMockInitialValues({TicketNotifier.storageKey: '{bad json'});
     expect(TicketNotifier(await SharedPreferences.getInstance()).state, isNull);

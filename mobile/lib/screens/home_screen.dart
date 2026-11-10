@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../api/models.dart';
 import '../home/home_widgets.dart';
+import '../home/suggestions.dart';
 import '../home/visuals.dart';
 import '../l10n/strings.dart';
 import '../state/providers.dart';
@@ -24,10 +25,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String? _city;
   String? _category;
   bool _availableNow = false;
+  /// Arabic keyword from a quick-pick chip (used when nothing is typed).
+  String? _chip;
   late Future<List<Business>> _results = _load();
   late Future<List<Business>> _openNow = ref.read(repositoryProvider).search(availableNow: true);
 
-  Future<List<Business>> _load() => ref.read(repositoryProvider).search(city: _city, category: _category, keyword: _keyword.text, availableNow: _availableNow);
+  Future<List<Business>> _load() => ref.read(repositoryProvider).search(
+        city: _city, category: _category, availableNow: _availableNow,
+        keyword: _keyword.text.trim().isNotEmpty ? _keyword.text : (_chip ?? ''),
+      );
+
+  Future<void> _pickLanguage() async {
+    final s = S.of(context);
+    final current = ref.read(languageProvider);
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      builder: (_) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(title: Text(s.t('lang.title'), style: const TextStyle(fontWeight: FontWeight.bold))),
+        ListTile(leading: const Icon(Icons.phone_android), title: Text(s.t('lang.device')), trailing: current == null ? const Icon(Icons.check) : null, onTap: () => Navigator.pop(context, '')),
+        for (final e in languageNames.entries)
+          ListTile(title: Text(e.value), trailing: current == e.key ? const Icon(Icons.check) : null, onTap: () => Navigator.pop(context, e.key)),
+      ])),
+    );
+    if (picked != null) await ref.read(languageProvider.notifier).set(picked.isEmpty ? null : picked);
+  }
 
   Future<void> _reload() async {
     if (ref.read(catalogProvider).hasError) ref.invalidate(catalogProvider);
@@ -41,6 +62,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   /// Hero, men/women doors, inspiration: filter by category and jump to the results.
   void _openCategory(String key) {
+    _chip = null;
     final cat = ref.read(catalogProvider).valueOrNull?.categories.where((c) => c.key == key).firstOrNull;
     if (cat == null) return;
     _category = cat.value;
@@ -68,6 +90,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(s.t('app.name'), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)), actions: [
+        IconButton(onPressed: _pickLanguage, icon: const Icon(Icons.translate), tooltip: s.t('lang.title')),
         TextButton.icon(onPressed: () => context.push('/pro'), icon: const Icon(Icons.storefront), label: Text(s.t('home.pro'))),
       ]),
       body: RefreshIndicator(
@@ -89,7 +112,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             CategoryTiles(
               categories: catalog.categories,
               selected: _category,
-              onSelect: (c) { _category = _category == c.value ? null : c.value; _reload(); },
+              onSelect: (c) { _chip = null; _category = _category == c.value ? null : c.value; _reload(); },
             ),
           ],
 
@@ -116,7 +139,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           InspirationStrip(onOpen: _openCategory),
 
           SectionTitle(s.t('home.find')),
-          TextField(controller: _keyword, textInputAction: TextInputAction.search, onSubmitted: (_) => _reload(), decoration: InputDecoration(hintText: s.t('home.search'), prefixIcon: const Icon(Icons.search))),
+          TextField(
+            controller: _keyword,
+            textInputAction: TextInputAction.search,
+            onChanged: (v) { if (v.isNotEmpty && _chip != null) setState(() => _chip = null); },
+            onSubmitted: (_) => _reload(),
+            decoration: InputDecoration(hintText: s.t('home.search'), prefixIcon: const Icon(Icons.search)),
+          ),
+          const SizedBox(height: 8),
+          // Search without typing: services for the selected specialty (or popular ones).
+          Text(s.t('home.quick'), style: theme.textTheme.bodySmall),
+          const SizedBox(height: 4),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final (label, keyword) in suggestionsFor(_category == null ? null : catalog?.categoryOf(_category!).key))
+              ChoiceChip(
+                label: Text(s.t(label)),
+                selected: _chip == keyword,
+                onSelected: (_) {
+                  _keyword.clear();
+                  setState(() => _chip = _chip == keyword ? null : keyword);
+                  _reload();
+                },
+              ),
+          ]),
           const SizedBox(height: 8),
           Row(children: [
             Expanded(child: DropdownButtonFormField<String?>(
@@ -132,7 +177,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             if (_category != null)
               InputChip(
                 label: Text(catalog?.categoryOf(_category!).label(s.lang) ?? _category!),
-                onDeleted: () { _category = null; _reload(); },
+                onDeleted: () { _chip = null; _category = null; _reload(); },
               ),
           ]),
           const SizedBox(height: 12),
