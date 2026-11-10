@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../api/models.dart';
+import '../config.dart';
 import '../l10n/strings.dart';
 import '../values.dart';
 import '../widgets/live_badge.dart';
@@ -188,7 +190,7 @@ class AvailableCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return SizedBox(width: 170, child: Card(clipBehavior: Clip.antiAlias, child: InkWell(onTap: onTap, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SizedBox(height: 90, width: double.infinity, child: Image.asset(categoryImage(b.categoryKey), fit: BoxFit.cover)),
+      SizedBox(height: 90, width: double.infinity, child: BusinessPhoto(b: b)),
       Padding(padding: const EdgeInsets.all(8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(b.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold)),
         Text('📍 ${cityLabel(b.city, s.lang)}', maxLines: 1, style: const TextStyle(fontSize: 12)),
@@ -222,5 +224,18 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
       opacity: Tween(begin: 0.35, end: 0.8).animate(_c),
       child: Container(height: widget.height, width: widget.width, decoration: BoxDecoration(color: base, borderRadius: BorderRadius.circular(widget.radius))),
     );
+  }
+}
+
+/// The pro's own photo (latest portfolio work); the category artwork while loading or if none.
+class BusinessPhoto extends StatelessWidget {
+  const BusinessPhoto({super.key, required this.b});
+  final Business b;
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Image.asset(categoryImage(b.categoryKey), fit: BoxFit.cover);
+    final cover = b.cover;
+    if (cover == null || cover.isEmpty) return fallback;
+    return CachedNetworkImage(imageUrl: resolveUrl(cover), fit: BoxFit.cover, placeholder: (_, __) => fallback, errorWidget: (_, __, ___) => fallback);
   }
 }

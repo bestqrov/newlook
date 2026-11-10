@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../api/models.dart';
 import '../home/home_widgets.dart';
 import '../home/suggestions.dart';
-import '../home/visuals.dart';
 import '../l10n/strings.dart';
 import '../state/providers.dart';
 import '../theme/brand.dart';
@@ -221,7 +220,7 @@ class _BusinessCard extends StatelessWidget {
     return Card(clipBehavior: Clip.antiAlias, child: InkWell(
       onTap: () => context.push('/b/${b.id}'),
       child: SizedBox(height: 116, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        SizedBox(width: 104, child: Image.asset(categoryImage(b.categoryKey), fit: BoxFit.cover)),
+        SizedBox(width: 104, child: BusinessPhoto(b: b)),
         Expanded(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(cat?.label(s.lang) ?? b.category, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
           Text(b.name, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
