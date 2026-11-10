@@ -11,6 +11,7 @@ import '../config.dart';
 import '../l10n/strings.dart';
 import '../state/providers.dart';
 import '../util/format.dart';
+import '../theme/brand.dart';
 import '../widgets/live_badge.dart';
 
 /// Login form, or the pro dashboard when a session exists.
@@ -100,6 +101,12 @@ class _ProScreenState extends ConsumerState<ProScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('pro.title'))),
       body: ListView(padding: const EdgeInsets.all(24), children: [
+        Center(child: Container(
+          width: 120, height: 120, padding: const EdgeInsets.all(12),
+          decoration: const BoxDecoration(gradient: brandGradient, shape: BoxShape.circle),
+          child: Image.asset(logoAsset),
+        )),
+        const SizedBox(height: 24),
         if (_signedIn) ...[
           Text(s.t('pro.noBusiness')),
           const SizedBox(height: 12),

@@ -8,6 +8,7 @@ import '../home/suggestions.dart';
 import '../home/visuals.dart';
 import '../l10n/strings.dart';
 import '../state/providers.dart';
+import '../theme/brand.dart';
 import '../util/format.dart';
 import '../values.dart';
 import '../widgets/async_view.dart';
@@ -89,7 +90,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final greeting = s.t(hour < 12 ? 'greet.morning' : hour < 18 ? 'greet.afternoon' : 'greet.evening');
 
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('app.name'), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)), actions: [
+      appBar: AppBar(title: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          width: 36, height: 36, padding: const EdgeInsets.all(3),
+          decoration: const BoxDecoration(gradient: brandGradient, shape: BoxShape.circle),
+          child: Image.asset(logoAsset),
+        ),
+        const SizedBox(width: 8),
+        Text(s.t('app.name'), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+      ]), actions: [
         IconButton(onPressed: _pickLanguage, icon: const Icon(Icons.translate), tooltip: s.t('lang.title')),
         TextButton.icon(onPressed: () => context.push('/pro'), icon: const Icon(Icons.storefront), label: Text(s.t('home.pro'))),
       ]),

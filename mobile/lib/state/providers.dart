@@ -44,6 +44,20 @@ class TicketNotifier extends StateNotifier<QueueTicket?> {
 
 final ticketProvider = StateNotifierProvider<TicketNotifier, QueueTicket?>((ref) => TicketNotifier(ref.watch(prefsProvider)));
 
+/// Whether the welcome pages were already shown on this device.
+class OnboardingNotifier extends StateNotifier<bool> {
+  OnboardingNotifier(this.prefs) : super(prefs.getBool(storageKey) ?? false);
+  final SharedPreferences prefs;
+  static const storageKey = 'onboarding_done';
+
+  Future<void> complete() async {
+    state = true;
+    await prefs.setBool(storageKey, true);
+  }
+}
+
+final onboardingProvider = StateNotifierProvider<OnboardingNotifier, bool>((ref) => OnboardingNotifier(ref.watch(prefsProvider)));
+
 /// Language chosen in the app ("ar", "fr", "en", "es"), or null to follow the phone.
 class LanguageNotifier extends StateNotifier<String?> {
   LanguageNotifier(this.prefs) : super(_read(prefs));
