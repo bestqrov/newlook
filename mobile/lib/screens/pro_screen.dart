@@ -14,6 +14,7 @@ import '../util/format.dart';
 import '../theme/brand.dart';
 import '../widgets/live_badge.dart';
 import '../home/visuals.dart';
+import 'pro_calendar_screen.dart';
 import 'pro_edit_screen.dart';
 import 'pro_welcome.dart';
 
@@ -172,6 +173,11 @@ class _ProDashboardState extends ConsumerState<_ProDashboard> {
     await _refresh();
   }
 
+  Future<void> _openCalendar() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProCalendarScreen(businessName: _name, onUnauthorized: _logout)));
+    if (mounted) await _refresh();
+  }
+
   Future<void> _openEditor() async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProEditScreen()));
     if (mounted) await _refresh();
@@ -194,7 +200,10 @@ class _ProDashboardState extends ConsumerState<_ProDashboard> {
       appBar: AppBar(
         backgroundColor: brandDark, foregroundColor: Colors.white,
         title: Text(s.t('pro.title')),
-        actions: [IconButton(onPressed: _logout, icon: const Icon(Icons.logout), tooltip: s.t('pro.logout'))],
+        actions: [
+          IconButton(onPressed: _openCalendar, icon: const Icon(Icons.calendar_month), tooltip: s.t('cal.title')),
+          IconButton(onPressed: _logout, icon: const Icon(Icons.logout), tooltip: s.t('pro.logout')),
+        ],
       ),
       body: RefreshIndicator(onRefresh: _refresh, child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(16), children: [
         _Header(
@@ -207,8 +216,17 @@ class _ProDashboardState extends ConsumerState<_ProDashboard> {
             if (_hasQueue) (s.t('pro.statQueue'), _queue.length),
           ],
         ),
-        const SizedBox(height: 8),
-        Align(alignment: AlignmentDirectional.centerEnd, child: TextButton.icon(onPressed: _openEditor, icon: const Icon(Icons.edit_outlined), label: Text(s.t('pro.editProfile')))),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: FilledButton.icon(
+            onPressed: _openCalendar,
+            style: FilledButton.styleFrom(backgroundColor: brandGold, foregroundColor: brandDark, minimumSize: const Size.fromHeight(52), textStyle: const TextStyle(fontWeight: FontWeight.bold)),
+            icon: const Icon(Icons.calendar_month), label: Text(s.t('cal.title')),
+          )),
+          const SizedBox(width: 8),
+          IconButton.filledTonal(onPressed: _openEditor, icon: const Icon(Icons.edit_outlined), tooltip: s.t('pro.editProfile')),
+        ]),
+        const SizedBox(height: 12),
         if (!_published) ...[
           Container(
             padding: const EdgeInsets.all(14),

@@ -182,7 +182,14 @@ r.get("/bookings", ah(async (req, res) => {
   const b = await myBusiness(req)
   const since = DateTime.now().minus({ days: 30 }).toJSDate()
   const list = await Booking.find({ businessId: b._id, startsAt: { $gte: since } }).sort({ startsAt: 1 }).limit(500).lean()
-  res.json({ bookings: list.map((x) => ({ id: String(x._id), serviceName: x.serviceName, price: x.price, startsAt: x.startsAt, clientName: x.clientName, clientPhone: x.clientPhone, status: x.status })) })
+  res.json({
+    bookings: list.map((x) => ({
+      id: String(x._id), serviceName: x.serviceName, price: x.price, startsAt: x.startsAt, endsAt: x.endsAt,
+      clientName: x.clientName, clientPhone: x.clientPhone, status: x.status, audience: x.audience ?? null,
+      items: (x.items ?? []).map((i) => ({ name: i.name, price: i.price, durationMinutes: i.durationMinutes })),
+      createdAt: x.createdAt,
+    })),
+  })
 }))
 
 const transitions = { pending: ["confirmed", "cancelled"], confirmed: ["done", "cancelled"], cancelled: [], done: [] }

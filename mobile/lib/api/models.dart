@@ -227,11 +227,26 @@ class QueueEntry {
 }
 
 class ProBooking {
-  const ProBooking({required this.id, required this.serviceName, required this.price, required this.startsAt, required this.clientName, required this.clientPhone, required this.status});
+  const ProBooking({required this.id, required this.serviceName, required this.price, required this.startsAt, required this.clientName, required this.clientPhone, required this.status, this.endsAt, this.audience, this.items = const [], this.createdAt});
   final String id, serviceName, clientName, clientPhone, status; // pending confirmed cancelled done
   final num price;
   final DateTime startsAt;
-  factory ProBooking.fromJson(Json j) => ProBooking(id: '${j['id']}', serviceName: '${j['serviceName']}', price: _num(j['price']), startsAt: DateTime.parse('${j['startsAt']}').toLocal(), clientName: '${j['clientName']}', clientPhone: '${j['clientPhone']}', status: '${j['status']}');
+  final DateTime? endsAt, createdAt;
+  final String? audience; // hammam: women / men
+  /// Every service of a multi-service booking (empty on older servers).
+  final List<({String name, num price, int minutes})> items;
+
+  bool get active => status != 'cancelled';
+
+  factory ProBooking.fromJson(Json j) => ProBooking(
+        id: '${j['id']}', serviceName: '${j['serviceName']}', price: _num(j['price']),
+        startsAt: DateTime.parse('${j['startsAt']}').toLocal(),
+        endsAt: j['endsAt'] == null ? null : DateTime.tryParse('${j['endsAt']}')?.toLocal(),
+        createdAt: j['createdAt'] == null ? null : DateTime.tryParse('${j['createdAt']}')?.toLocal(),
+        clientName: '${j['clientName']}', clientPhone: '${j['clientPhone']}', status: '${j['status']}',
+        audience: j['audience'] as String?,
+        items: [for (final i in _maps(j['items'])) (name: '${i['name'] ?? ''}', price: _num(i['price'] ?? 0), minutes: _intOrNull(i['durationMinutes']) ?? 0)],
+      );
 }
 
 class ProBusiness {
