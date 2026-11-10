@@ -14,6 +14,7 @@ import '../util/format.dart';
 import '../theme/brand.dart';
 import '../widgets/live_badge.dart';
 import '../home/visuals.dart';
+import 'pro_edit_screen.dart';
 import 'pro_welcome.dart';
 
 /// Login form, or the pro dashboard when a session exists.
@@ -84,6 +85,7 @@ class _ProDashboard extends ConsumerStatefulWidget {
 class _ProDashboardState extends ConsumerState<_ProDashboard> {
   late Live? _live = widget.business.live;
   late bool _published = widget.business.published;
+  late String _name = widget.business.name;
   List<QueueEntry> _queue = const [];
   List<ProBooking> _bookings = const [];
   String _msg = '';
@@ -119,7 +121,7 @@ class _ProDashboardState extends ConsumerState<_ProDashboard> {
     try {
       final biz = await repo.myBusiness();
       if (!mounted) return;
-      if (biz != null) setState(() { _live = biz.live; _published = biz.published; });
+      if (biz != null) setState(() { _live = biz.live; _published = biz.published; _name = biz.name; });
     } on ApiException catch (e) {
       if (e.status == 401) {
         _logout();
@@ -170,6 +172,11 @@ class _ProDashboardState extends ConsumerState<_ProDashboard> {
     await _refresh();
   }
 
+  Future<void> _openEditor() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProEditScreen()));
+    if (mounted) await _refresh();
+  }
+
   Future<void> _setLive(String state) => _run(() async {
         final l = await ref.read(repositoryProvider).setLive(state);
         if (mounted) setState(() => _live = l);
@@ -191,7 +198,7 @@ class _ProDashboardState extends ConsumerState<_ProDashboard> {
       ),
       body: RefreshIndicator(onRefresh: _refresh, child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(16), children: [
         _Header(
-          name: widget.business.name,
+          name: _name,
           category: cat?.label(s.lang) ?? widget.business.category,
           image: categoryImage(cat?.key ?? ''),
           live: _live,
@@ -200,7 +207,8 @@ class _ProDashboardState extends ConsumerState<_ProDashboard> {
             if (_hasQueue) (s.t('pro.statQueue'), _queue.length),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
+        Align(alignment: AlignmentDirectional.centerEnd, child: TextButton.icon(onPressed: _openEditor, icon: const Icon(Icons.edit_outlined), label: Text(s.t('pro.editProfile')))),
         if (!_published) ...[
           Container(
             padding: const EdgeInsets.all(14),
@@ -214,8 +222,8 @@ class _ProDashboardState extends ConsumerState<_ProDashboard> {
               const SizedBox(height: 8),
               FilledButton.icon(
                 style: FilledButton.styleFrom(backgroundColor: brandPurple, foregroundColor: Colors.white),
-                onPressed: () => launchUrl(Uri.parse('$apiBase/pro'), mode: LaunchMode.externalApplication),
-                icon: const Icon(Icons.open_in_new), label: Text(s.t('pro.editOnSite')),
+                onPressed: _openEditor,
+                icon: const Icon(Icons.edit_outlined), label: Text(s.t('pro.editProfile')),
               ),
             ]),
           ),
@@ -262,7 +270,12 @@ class _ProDashboardState extends ConsumerState<_ProDashboard> {
             ]),
           ]))),
         const SizedBox(height: 24),
-        OutlinedButton.icon(onPressed: () => launchUrl(Uri.parse('$apiBase/pro'), mode: LaunchMode.externalApplication), icon: const Icon(Icons.open_in_new), label: Text(s.t('pro.editOnSite'))),
+        FilledButton.icon(
+          onPressed: _openEditor,
+          style: FilledButton.styleFrom(backgroundColor: brandPurple, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(50)),
+          icon: const Icon(Icons.edit_outlined), label: Text(s.t('pro.editProfile')),
+        ),
+        TextButton.icon(onPressed: () => launchUrl(Uri.parse('$apiBase/pro'), mode: LaunchMode.externalApplication), icon: const Icon(Icons.photo_library_outlined), label: Text(s.t('pro.photosOnSite'))),
       ])),
     );
   }

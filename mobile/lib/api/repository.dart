@@ -58,6 +58,28 @@ class Repository {
     await api.put('/api/me/business', {'name': name.trim(), 'category': category, 'city': city, 'phone': phone.trim(), 'published': false});
   }
 
+  Future<ProDetails?> myDetails() async {
+    final d = await api.get('/api/me/business');
+    return d['business'] is Map ? ProDetails.fromJson(d) : null;
+  }
+
+  Future<void> updateBusiness(Json body) async {
+    await api.put('/api/me/business', body);
+  }
+
+  Future<void> saveService({String? id, required String name, required num price, required int durationMinutes}) async {
+    final body = {'name': name.trim(), 'price': price, 'durationMinutes': durationMinutes};
+    if (id == null) {
+      await api.post('/api/me/services', body);
+    } else {
+      await api.patch('/api/me/services/$id', body);
+    }
+  }
+
+  Future<void> deleteService(String id) async {
+    await api.delete('/api/me/services/$id');
+  }
+
   Future<void> logout() async {
     await api.post('/api/auth/logout');
   }

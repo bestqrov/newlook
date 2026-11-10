@@ -241,3 +241,36 @@ class ProBusiness {
   final bool published;
   factory ProBusiness.fromJson(Json j) => ProBusiness(id: '${j['id']}', name: '${j['name']}', category: '${j['category']}', live: j['live'] is Map ? Live.fromJson(_map(j['live'])) : null, published: j['published'] != false);
 }
+
+/// The pro's own business as editable in the app (GET /api/me/business).
+class ProDetails {
+  const ProDetails({required this.name, required this.category, required this.city, this.bio = '', this.phone = '', this.published = false, this.address = const {}, this.services = const []});
+  final String name, category, city, bio, phone;
+  final bool published;
+  /// Raw address, so fields the app does not edit (lat/lng) are sent back unchanged.
+  final Json address;
+  final List<Service> services;
+
+  String get addressLine => '${address['line'] ?? ''}';
+  String get district => '${address['district'] ?? ''}';
+
+  factory ProDetails.fromJson(Json j) {
+    final b = _map(j['business']);
+    return ProDetails(
+      name: '${b['name'] ?? ''}', category: '${b['category'] ?? ''}', city: '${b['city'] ?? ''}',
+      bio: '${b['bio'] ?? ''}', phone: '${b['phone'] ?? ''}', published: b['published'] == true,
+      address: _map(b['address']),
+      services: _maps(j['services']).map(Service.fromJson).toList(),
+    );
+  }
+
+  /// PUT body: extras/amenities are omitted so the server keeps them.
+  Json toUpdate({required String name, required String bio, required String phone, required String city, required String addressLine, required String district, required bool published}) => {
+        'name': name.trim(), 'category': category, 'city': city, 'bio': bio.trim(), 'phone': phone.trim(), 'published': published,
+        'address': {
+          'line': addressLine.trim(), 'district': district.trim(),
+          if (address['lat'] is num) 'lat': address['lat'],
+          if (address['lng'] is num) 'lng': address['lng'],
+        },
+      };
+}
