@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../api/models.dart';
 import '../l10n/strings.dart';
@@ -79,12 +80,29 @@ class _BookingSheetState extends ConsumerState<BookingSheet> {
     final chosen = [for (final id in _ids) ...widget.services.where((x) => x.id == id)];
     final dayFmt = DateFormat.E(s.lang);
     if (_done) {
-      return Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+      // Pre-filled WhatsApp message to the salon with the booking details.
+      final at = _slot == null ? null : DateTime.parse(_slot!).toLocal();
+      final wa = whatsappUri(widget.business.phone, s.t('book.waText', {
+        'business': widget.business.name,
+        'service': chosen.map((x) => x.name).join(' + '),
+        'when': at == null ? '' : '${dayFmt.format(at)} ${DateFormat('dd/MM HH:mm', 'en').format(at)}',
+        'name': _name.text.trim(),
+        'phone': _phone.text.trim(),
+      }));
+      return Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Icon(Icons.check_circle, size: 56, color: theme.colorScheme.primary),
         const SizedBox(height: 12),
         Text(s.t('book.done'), textAlign: TextAlign.center),
         const SizedBox(height: 16),
-        FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK')),
+        if (wa != null) ...[
+          FilledButton.icon(
+            onPressed: () => launchUrl(wa, mode: LaunchMode.externalApplication),
+            icon: const Icon(Icons.chat),
+            label: Text(s.t('book.whatsapp')),
+          ),
+          const SizedBox(height: 8),
+        ],
+        OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK')),
       ]));
     }
     return Padding(

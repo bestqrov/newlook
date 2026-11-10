@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react"
-import { CalendarCheck, CheckCircle2 } from "lucide-react"
+import { CalendarCheck, CheckCircle2, MessageCircle } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { api, errorText, qs } from "@/lib/api"
-import { isValidPhone } from "@/lib/catalog"
+import { isValidPhone, waLink } from "@/lib/catalog"
 import type { Service } from "@/lib/business-types"
 
 const TZ = "Africa/Casablanca"
@@ -17,9 +17,12 @@ type Props = {
   onClearPreset?: () => void
   /** Hammam with a women/men schedule: the client must pick one. */
   needsAudience?: boolean
+  /** Used for the "send the booking on WhatsApp" button after a booking. */
+  businessName?: string
+  businessPhone?: string
 }
 
-export default function BookingWidget({ businessId, services, preset, onClearPreset, needsAudience = false }: Props) {
+export default function BookingWidget({ businessId, services, preset, onClearPreset, needsAudience = false, businessName = "", businessPhone = "" }: Props) {
   const { t, i18n } = useTranslation()
   const [single, setSingle] = useState(services[0]?.id ?? "")
   const [audience, setAudience] = useState<"" | "women" | "men">("")
@@ -32,6 +35,7 @@ export default function BookingWidget({ businessId, services, preset, onClearPre
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState("")
   const [done, setDone] = useState(false)
+  const [waUrl, setWaUrl] = useState("")
   const days = useMemo(() => Array.from({ length: 14 }, (_, i) => new Date(Date.now() + i * 86400_000)), [])
   const serviceIds = useMemo(() => (preset?.length ? preset : single ? [single] : []), [preset, single])
   const chosen = serviceIds.map((id) => services.find((s) => s.id === id)).filter((s): s is Service => !!s)
@@ -53,6 +57,11 @@ export default function BookingWidget({ businessId, services, preset, onClearPre
     setBusy(true); setMsg("")
     try {
       await api(`/api/businesses/${businessId}/bookings`, { body: { serviceIds, startsAt: slot, name, phone, ...(needsAudience ? { audience } : {}), ...(website ? { website } : {}) } })
+      // Pre-filled WhatsApp message to the salon, built before the form is cleared.
+      const when = new Intl.DateTimeFormat("fr-MA", { weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: TZ }).format(new Date(slot))
+      setWaUrl(waLink(businessPhone, t("سلام {{business}}، حجزت عندكم عبر نيولوك:\n• الخدمة: {{service}}\n• الموعد: {{when}}\n• الاسم: {{name}}\n• الهاتف: {{phone}}", {
+        business: businessName, service: chosen.map((s) => s.name).join(" + "), when, name: name.trim(), phone: phone.trim(),
+      })))
       setDone(true); setName(""); setPhone(""); setSlot("")
     } catch (err) { setMsg(errorText(err, "هاد الوقت ما بقاش متاح أو المعلومات ناقصة. جرّب وقت آخر.")) }
     finally { setBusy(false) }
@@ -63,6 +72,7 @@ export default function BookingWidget({ businessId, services, preset, onClearPre
   return <section id="booking" className="mt-8 rounded-[var(--radius)] border border-border bg-card p-5">
     <h2 className="flex items-center gap-2 font-display text-2xl"><CalendarCheck size={20} className="text-primary" />{t("احجز موعدك")}</h2>
     {done && <p role="status" className="mt-4 flex items-start gap-2 rounded-[var(--radius)] bg-muted p-3 text-sm"><CheckCircle2 size={18} className="mt-0.5 shrink-0 text-primary" />{t("توصل الطلب ديالك. المهني غادي يأكد ليك الموعد.")}</p>}
+    {done && waUrl && <a href={waUrl} target="_blank" rel="noreferrer" className="mt-3 flex w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[#25D366] px-5 py-3 font-semibold text-black"><MessageCircle size={18} />{t("صيفط الحجز للمهني فواتساب")}</a>}
     <form onSubmit={(e) => void submit(e)} className="mt-4 space-y-3 text-sm">
       {preset?.length ? <div className="rounded-[var(--radius)] border border-primary p-3">
         <p className="font-semibold">{chosen.map((s) => s.name).join(" + ")}</p>

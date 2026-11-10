@@ -640,5 +640,7 @@
   "شنو يجيب الزبون معاه": "What clients should bring",
   "زيد حاجة": "Add an item",
   "تحفظات المعلومات.": "Information saved.",
-  "جدول النساء/الرجال خاصو يكون داخل أوقات العمل.": "Women/men hours must be within opening hours."
+  "جدول النساء/الرجال خاصو يكون داخل أوقات العمل.": "Women/men hours must be within opening hours.",
+  "صيفط الحجز للمهني فواتساب": "Send the booking on WhatsApp",
+  "سلام {{business}}، حجزت عندكم عبر نيولوك:\n• الخدمة: {{service}}\n• الموعد: {{when}}\n• الاسم: {{name}}\n• الهاتف: {{phone}}": "Hello {{business}}, I booked with you on NewLook:\n• Service: {{service}}\n• Appointment: {{when}}\n• Name: {{name}}\n• Phone: {{phone}}"
 }

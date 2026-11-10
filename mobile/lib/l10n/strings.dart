@@ -100,6 +100,11 @@ const strings = <String, Map<String, String>>{
   'book.done': {'ar': 'توصل الطلب ديالك. المهني غادي يأكد ليك الموعد.', 'fr': 'Demande envoyée. Le professionnel va confirmer.'},
   'book.pickSlot': {'ar': 'اختار ساعة من الساعات المتاحة.', 'fr': 'Choisissez un horaire disponible.'},
   'book.change': {'ar': 'بدّل الخدمة', 'fr': 'Changer de prestation'},
+  'book.whatsapp': {'ar': 'صيفط الحجز للمهني فواتساب', 'fr': 'Envoyer la réservation sur WhatsApp'},
+  'book.waText': {
+    'ar': 'سلام {business}، حجزت عندكم عبر نيولوك:\n• الخدمة: {service}\n• الموعد: {when}\n• الاسم: {name}\n• الهاتف: {phone}',
+    'fr': 'Bonjour {business}, j’ai réservé chez vous via NewLook :\n• Prestation : {service}\n• Rendez-vous : {when}\n• Nom : {name}\n• Téléphone : {phone}',
+  },
   'pro.title': {'ar': 'فضاء المهنيين', 'fr': 'Espace pro'},
   'pro.email': {'ar': 'البريد الإلكتروني', 'fr': 'E-mail'},
   'pro.password': {'ar': 'كلمة المرور', 'fr': 'Mot de passe'},

@@ -11,6 +11,19 @@ void main() {
     expect(S('fr').t('unknown.key'), 'unknown.key');
   });
 
+  test('booking WhatsApp message carries every detail', () {
+    final text = S('ar').t('book.waText', {'business': 'أمين الحلاق', 'service': 'قصة فيد', 'when': 'الأربعاء 11/11 16:00', 'name': 'Ali', 'phone': '0612345678'});
+    expect(text, contains('أمين الحلاق'));
+    expect(text, contains('قصة فيد'));
+    expect(text, contains('11/11 16:00'));
+    expect(text, contains('Ali'));
+    expect(text, contains('0612345678'));
+    expect(text, isNot(contains('{')));
+    final uri = whatsappUri('0612345678', text)!;
+    expect(uri.host, 'wa.me');
+    expect(Uri.decodeComponent(uri.query.substring(5)), text);
+  });
+
   test('error messages from API codes', () {
     expect(S('ar').error(ApiException('slot_unavailable', 409)), 'هاد الوقت ما بقاش متاح. اختار وقت آخر.');
     expect(S('fr').error(ApiException('network', 0)), 'Pas de connexion. Vérifiez Internet.');

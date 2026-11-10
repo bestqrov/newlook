@@ -55,7 +55,7 @@ export default function BusinessProfile() {
           {has("walkin_queue") && <WalkinQueue businessId={b.id} closed={b.live?.state === "closed"} />}
           {has("ritual_builder") && <RitualBuilder services={services} ritualSteps={b.extras.ritualSteps ?? []} onChoose={setPreset} />}
           {has("bring_list") && <BringList items={b.extras.bringList ?? []} />}
-          <BookingWidget businessId={b.id} services={services} preset={preset} onClearPreset={() => setPreset(null)} needsAudience={has("gender_schedule") && (b.extras.genderSchedule?.length ?? 0) > 0} />
+          <BookingWidget businessId={b.id} services={services} preset={preset} onClearPreset={() => setPreset(null)} needsAudience={has("gender_schedule") && (b.extras.genderSchedule?.length ?? 0) > 0} businessName={b.name} businessPhone={b.phone} />
         </aside>
       </main>
     </div>
