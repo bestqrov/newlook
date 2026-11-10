@@ -1,4 +1,5 @@
 import { Router } from "express"
+import { PUSH_LANGS, later, notifyNewBooking } from "../lib/notify.js"
 import { z } from "zod"
 import { limiter } from "../lib/limits.js"
 import { DateTime } from "luxon"
@@ -113,6 +114,8 @@ r.post("/businesses/:id/bookings", bookingLimiter, ah(async (req, res) => {
     startsAt: z.string().datetime(),
     name: z.string().trim().min(2).max(80), phone: z.string().max(30),
     audience: z.enum(["women", "men"]).optional(),
+    pushToken: z.string().min(20).max(4096).optional(),
+    lang: z.enum(PUSH_LANGS).optional(),
     website: z.string().max(0).optional(), // honeypot: real users never fill it
   }), req.body)
   const phone = normalizePhone(body.phone)
@@ -146,8 +149,10 @@ r.post("/businesses/:id/bookings", bookingLimiter, ah(async (req, res) => {
       audience: body.audience,
       startsAt: start.toJSDate(), endsAt: start.plus({ minutes: duration }).toJSDate(),
       clientName: body.name, clientPhone: phone,
+      ...(body.pushToken && { clientPushToken: body.pushToken }), clientLang: body.lang ?? "ar",
     })
   })
+  later(notifyNewBooking(booking))
   res.status(201).json({ id: String(booking._id), status: booking.status })
 }))
 

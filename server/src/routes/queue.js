@@ -9,6 +9,7 @@ import { categoryByValue } from "../catalog/categories.js"
 import { avgDurations, expireQueue, positionOf } from "../lib/queue.js"
 import { estimateWait } from "../lib/schedule.js"
 import { presentMany } from "../lib/present.js"
+import { PUSH_LANGS, later, notifyNewQueueEntry, notifyQueueNext } from "../lib/notify.js"
 
 const QUEUE_MAX = 30
 const hash = (t) => crypto.createHash("sha256").update(t).digest("hex")
@@ -32,6 +33,8 @@ publicQueue.post("/businesses/:id/queue", limiter(60 * 60_000, 6), ah(async (req
   const id = requireId(req.params.id)
   const body = parse(z.object({
     name: z.string().trim().min(2).max(80), phone: z.string().max(30),
+    pushToken: z.string().min(20).max(4096).optional(),
+    lang: z.enum(PUSH_LANGS).optional(),
     website: z.string().max(0).optional(), // honeypot
   }), req.body)
   const phone = normalizePhone(body.phone)
@@ -48,8 +51,9 @@ publicQueue.post("/businesses/:id/queue", limiter(60 * 60_000, 6), ah(async (req
     if (p.live?.state === "closed") throw conflict("closed_now")
     if ((await QueueEntry.countDocuments({ businessId: b._id, status: "waiting" })) >= QUEUE_MAX) throw conflict("queue_full")
     const t = crypto.randomBytes(24).toString("base64url")
-    return { entry: await QueueEntry.create({ businessId: b._id, name: body.name, phone, tokenHash: hash(t) }), token: t }
+    return { entry: await QueueEntry.create({ businessId: b._id, name: body.name, phone, tokenHash: hash(t), ...(body.pushToken && { pushToken: body.pushToken }), lang: body.lang ?? "ar" }), token: t }
   })
+  later(notifyNewQueueEntry(entry))
   const position = await positionOf(entry)
   res.status(201).json({ id: String(entry._id), token, position, estimatedWaitMinutes: await waitFor(b, position) })
 }))
@@ -71,7 +75,8 @@ publicQueue.get("/queue/:id", ah(async (req, res) => {
 publicQueue.post("/queue/:id/cancel", ah(async (req, res) => {
   const { token } = parse(z.object({ token: z.string().min(10).max(100) }), req.body)
   const e = await entryByToken(req.params.id, token)
-  await QueueEntry.updateOne({ _id: e._id, status: "waiting" }, { $set: { status: "cancelled" } })
+  const out = await QueueEntry.updateOne({ _id: e._id, status: "waiting" }, { $set: { status: "cancelled" } })
+  if (out.modifiedCount) later(notifyQueueNext(e.businessId))
   res.json({ ok: true })
 }))
 
@@ -110,6 +115,7 @@ for (const [action, status] of [["serve", "served"], ["no-show", "no_show"]]) {
     // Serving clients proves the shop is open: keep the live status fresh.
     const state = b.live?.state && b.live.state !== "closed" ? b.live.state : "free"
     await Business.updateOne({ _id: b._id }, { $set: { "live.state": state, "live.updatedAt": new Date() } })
+    later(notifyQueueNext(b._id))
     res.json({ ok: true })
   }))
 }

@@ -17,3 +17,6 @@ mobile/build/
 mobile/.dart_tool/
 mobile/android/key.properties
 mobile/android/*.jks
+
+# Firebase config for the Android app (kept local)
+mobile/android/app/google-services.json

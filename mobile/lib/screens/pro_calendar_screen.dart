@@ -22,16 +22,17 @@ const statusColors = <String, Color>{
 
 /// Month calendar of the pro's bookings + the selected day's full agenda.
 class ProCalendarScreen extends ConsumerStatefulWidget {
-  const ProCalendarScreen({super.key, required this.businessName, this.onUnauthorized});
+  const ProCalendarScreen({super.key, required this.businessName, this.onUnauthorized, this.initialDay});
   final String businessName;
+  final DateTime? initialDay;
   final VoidCallback? onUnauthorized;
   @override
   ConsumerState<ProCalendarScreen> createState() => _ProCalendarScreenState();
 }
 
 class _ProCalendarScreenState extends ConsumerState<ProCalendarScreen> {
-  DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
-  DateTime _selected = dayOf(DateTime.now());
+  late DateTime _selected = dayOf(widget.initialDay ?? DateTime.now());
+  late DateTime _month = DateTime(_selected.year, _selected.month);
   String? _filter;
   List<ProBooking>? _bookings;
   Object? _error;

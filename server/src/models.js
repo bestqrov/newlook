@@ -94,8 +94,13 @@ const BookingSchema = new Schema({
     default: [],
   },
   audience: { type: String, enum: ["women", "men"], default: undefined },
+  // Push notifications to the client's phone (app bookings only).
+  clientPushToken: { type: String, select: false },
+  clientLang: { type: String, default: "ar" },
+  reminderSentAt: { type: Date, default: null },
 }, opts)
 BookingSchema.index({ businessId: 1, startsAt: 1 })
+BookingSchema.index({ reminderSentAt: 1, startsAt: 1 })
 BookingSchema.index({ clientPhone: 1, startsAt: 1 })
 
 const OfferSchema = new Schema({
@@ -159,9 +164,19 @@ const QueueEntrySchema = new Schema({
   status: { type: String, enum: ["waiting", "served", "no_show", "cancelled"], default: "waiting" },
   calledAt: { type: Date, default: null },
   tokenHash: { type: String, required: true, select: false },
+  pushToken: { type: String, select: false },
+  lang: { type: String, default: "ar" },
+  nextNotifiedAt: { type: Date, default: null },
 }, opts)
 QueueEntrySchema.index({ businessId: 1, status: 1, createdAt: 1 })
 QueueEntrySchema.index({ phone: 1, status: 1 })
+
+// Pro phones that receive push notifications (Firebase Cloud Messaging).
+const DeviceSchema = new Schema({
+  token: { type: String, required: true, unique: true, maxlength: 4096 },
+  userId: { type: ObjectId, ref: "User", required: true, index: true },
+  lang: { type: String, default: "ar" },
+}, opts)
 
 // Short-lived mutex documents (per-business booking lock).
 const LockSchema = new Schema({
@@ -183,5 +198,6 @@ export const Setting = model("Setting", SettingSchema)
 export const Audit = model("Audit", AuditSchema)
 export const Lock = model("Lock", LockSchema)
 export const QueueEntry = model("QueueEntry", QueueEntrySchema)
+export const Device = model("Device", DeviceSchema)
 
 export const isObjectId = (v) => typeof v === "string" && Types.ObjectId.isValid(v) && String(new Types.ObjectId(v)) === v

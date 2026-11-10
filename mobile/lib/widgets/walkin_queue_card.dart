@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,7 @@ import '../api/models.dart';
 import '../l10n/strings.dart';
 import '../state/providers.dart';
 import '../util/links.dart';
+import '../push/push_service.dart';
 
 class WalkinQueueCard extends ConsumerStatefulWidget {
   const WalkinQueueCard({super.key, required this.business});
@@ -33,7 +36,9 @@ class _WalkinQueueCardState extends ConsumerState<WalkinQueueCard> {
     if (!isValidPhone(_phone.text)) return setState(() => _msg = s.t('err.invalid_phone'));
     setState(() { _busy = true; _msg = ''; });
     try {
-      final (ticket, _) = await ref.read(repositoryProvider).joinQueue(widget.business, name: _name.text.trim(), phone: _phone.text);
+      final push = PushService.instance;
+      final (ticket, _) = await ref.read(repositoryProvider).joinQueue(widget.business, name: _name.text.trim(), phone: _phone.text, pushToken: push.token, lang: s.lang);
+      unawaited(push.askPermission());
       await ref.read(ticketProvider.notifier).set(ticket);
       if (mounted) context.push('/ticket');
     } catch (e) {

@@ -25,11 +25,17 @@ class Repository {
     return (d['slots'] as List? ?? []).map((e) => '$e').toList();
   }
 
-  Future<void> book(String businessId, {required List<String> serviceIds, required String startsAt, required String name, required String phone, String? audience}) =>
-      api.post('/api/businesses/$businessId/bookings', {'serviceIds': serviceIds, 'startsAt': startsAt, 'name': name, 'phone': phone, if (audience != null) 'audience': audience});
+  /// [pushToken]/[lang]: lets the server notify this phone (confirmation, reminder).
+  Future<void> book(String businessId, {required List<String> serviceIds, required String startsAt, required String name, required String phone, String? audience, String? pushToken, String? lang}) =>
+      api.post('/api/businesses/$businessId/bookings', {
+        'serviceIds': serviceIds, 'startsAt': startsAt, 'name': name, 'phone': phone,
+        if (audience != null) 'audience': audience,
+        if (pushToken != null) 'pushToken': pushToken,
+        if (lang != null) 'lang': lang,
+      });
 
-  Future<(QueueTicket, QueueStatus)> joinQueue(Business b, {required String name, required String phone}) async {
-    final d = await api.post('/api/businesses/${b.id}/queue', {'name': name, 'phone': phone});
+  Future<(QueueTicket, QueueStatus)> joinQueue(Business b, {required String name, required String phone, String? pushToken, String? lang}) async {
+    final d = await api.post('/api/businesses/${b.id}/queue', {'name': name, 'phone': phone, if (pushToken != null) 'pushToken': pushToken, if (lang != null) 'lang': lang});
     return (
       QueueTicket(businessId: b.id, id: '${d['id']}', token: '${d['token']}', businessName: b.name),
       QueueStatus(status: 'waiting', position: (d['position'] as num?)?.toInt(), estimatedWaitMinutes: (d['estimatedWaitMinutes'] as num?)?.toInt()),
@@ -78,6 +84,15 @@ class Repository {
 
   Future<void> deleteService(String id) async {
     await api.delete('/api/me/services/$id');
+  }
+
+  /// The pro's phone receives booking / queue notifications.
+  Future<void> registerDevice(String token, String lang) async {
+    await api.post('/api/me/devices', {'token': token, 'lang': lang});
+  }
+
+  Future<void> unregisterDevice(String token) async {
+    await api.deleteWith('/api/me/devices', {'token': token});
   }
 
   Future<void> logout() async {

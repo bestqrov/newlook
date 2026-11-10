@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -8,6 +10,7 @@ import '../l10n/strings.dart';
 import '../state/providers.dart';
 import '../util/format.dart';
 import '../util/links.dart';
+import '../push/push_service.dart';
 
 class BookingSheet extends ConsumerStatefulWidget {
   const BookingSheet({super.key, required this.business, required this.services, this.preset, required this.needsAudience});
@@ -62,9 +65,16 @@ class _BookingSheetState extends ConsumerState<BookingSheet> {
     if (!isValidPhone(_phone.text)) return setState(() => _msg = s.t('err.invalid_phone'));
     setState(() { _busy = true; _msg = ''; });
     try {
-      await ref.read(repositoryProvider).book(widget.business.id, serviceIds: _ids, startsAt: _slot!, name: _name.text.trim(), phone: _phone.text, audience: widget.needsAudience ? _audience : null);
+      final push = PushService.instance;
+      await ref.read(repositoryProvider).book(
+        widget.business.id, serviceIds: _ids, startsAt: _slot!, name: _name.text.trim(), phone: _phone.text,
+        audience: widget.needsAudience ? _audience : null,
+        pushToken: push.token, lang: s.lang,
+      );
       if (!mounted) return;
       setState(() => _done = true);
+      // Now is when "we'll tell you when it's confirmed" makes sense to the client.
+      unawaited(push.askPermission());
     } catch (e) {
       if (!mounted) return;
       setState(() { _loadSlots(); _msg = s.error(e); });
@@ -93,6 +103,14 @@ class _BookingSheetState extends ConsumerState<BookingSheet> {
         Icon(Icons.check_circle, size: 56, color: theme.colorScheme.primary),
         const SizedBox(height: 12),
         Text(s.t('book.done'), textAlign: TextAlign.center),
+        if (PushService.instance.token != null) ...[
+          const SizedBox(height: 8),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(Icons.notifications_active_outlined, size: 18, color: theme.colorScheme.primary),
+            const SizedBox(width: 6),
+            Flexible(child: Text(s.t('book.pushHint'), textAlign: TextAlign.center, style: theme.textTheme.bodySmall)),
+          ]),
+        ],
         const SizedBox(height: 16),
         if (wa != null) ...[
           FilledButton.icon(

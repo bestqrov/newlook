@@ -14,13 +14,16 @@ import '../util/format.dart';
 import '../theme/brand.dart';
 import '../widgets/live_badge.dart';
 import '../home/visuals.dart';
+import '../push/push_service.dart';
 import 'pro_calendar_screen.dart';
 import 'pro_edit_screen.dart';
 import 'pro_welcome.dart';
 
 /// Login form, or the pro dashboard when a session exists.
 class ProScreen extends ConsumerStatefulWidget {
-  const ProScreen({super.key});
+  const ProScreen({super.key, this.openDay});
+  /// YYYY-MM-DD from a booking notification: open the calendar on that day.
+  final String? openDay;
   @override
   ConsumerState<ProScreen> createState() => _ProScreenState();
 }
@@ -46,18 +49,42 @@ class _ProScreenState extends ConsumerState<ProScreen> {
       _signedIn = false;
     }
     if (mounted) setState(() => _loading = false);
+    if (_business != null) _registerPush();
+  }
+
+  /// This phone receives the pro's booking / queue notifications (unless turned off).
+  Future<void> _registerPush() async {
+    final push = PushService.instance;
+    final prefs = ref.read(prefsProvider);
+    if (!push.enabled || prefs.getBool(PushService.proOffKey) == true) return;
+    await push.askPermission();
+    final token = push.token;
+    if (token == null) return;
+    try {
+      await ref.read(repositoryProvider).registerDevice(token, pushLang(prefs));
+      await prefs.setBool(PushService.proKey, true);
+    } catch (_) {/* retried next time */}
   }
 
   /// After login / sign-up: errors propagate to the form that called it.
   Future<void> _afterAuth() async {
     final biz = await ref.read(repositoryProvider).myBusiness();
     if (mounted) setState(() { _signedIn = true; _business = biz; });
+    if (biz != null) _registerPush();
   }
 
   Future<void> _logout() async {
     if (_loggingOut) return;
     _loggingOut = true;
     try {
+      // Stop notifications for this account on this phone first (needs the session).
+      final token = PushService.instance.token;
+      await ref.read(prefsProvider).setBool(PushService.proKey, false);
+      if (token != null) {
+        try {
+          await ref.read(repositoryProvider).unregisterDevice(token);
+        } catch (_) {/* the server forgets dead tokens anyway */}
+      }
       try {
         await ref.read(repositoryProvider).logout();
       } catch (_) {/* log out locally anyway */}
@@ -70,15 +97,17 @@ class _ProScreenState extends ConsumerState<ProScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Scaffold(backgroundColor: brandDark, body: Center(child: CircularProgressIndicator(color: brandGold)));
-    if (_signedIn && _business != null) return _ProDashboard(business: _business!, onLogout: _logout);
+    if (_signedIn && _business != null) return _ProDashboard(business: _business!, onLogout: _logout, openDay: widget.openDay, onPushChanged: _registerPush);
     return ProWelcome(key: ValueKey(_signedIn), signedIn: _signedIn, onReady: _afterAuth, onLogout: _logout);
   }
 }
 
 class _ProDashboard extends ConsumerStatefulWidget {
-  const _ProDashboard({required this.business, required this.onLogout});
+  const _ProDashboard({required this.business, required this.onLogout, this.openDay, required this.onPushChanged});
   final ProBusiness business;
   final Future<void> Function() onLogout;
+  final String? openDay;
+  final Future<void> Function() onPushChanged;
   @override
   ConsumerState<_ProDashboard> createState() => _ProDashboardState();
 }
@@ -98,6 +127,29 @@ class _ProDashboardState extends ConsumerState<_ProDashboard> {
     super.initState();
     _refresh();
     _timer = Timer.periodic(const Duration(seconds: 20), (_) => _refresh());
+    final day = DateTime.tryParse(widget.openDay ?? '');
+    if (day != null) WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _openCalendar(day); });
+  }
+
+  late bool _pushOff = ref.read(prefsProvider).getBool(PushService.proOffKey) ?? false;
+
+  Future<void> _togglePush() async {
+    final prefs = ref.read(prefsProvider);
+    final off = !_pushOff;
+    setState(() => _pushOff = off);
+    await prefs.setBool(PushService.proOffKey, off);
+    final token = PushService.instance.token;
+    if (off) {
+      if (token != null) {
+        try {
+          await ref.read(repositoryProvider).unregisterDevice(token);
+        } catch (_) {}
+      }
+    } else {
+      await widget.onPushChanged();
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(S.of(context).t(off ? 'push.offDone' : 'push.onDone'))));
   }
 
   @override
@@ -173,8 +225,8 @@ class _ProDashboardState extends ConsumerState<_ProDashboard> {
     await _refresh();
   }
 
-  Future<void> _openCalendar() async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProCalendarScreen(businessName: _name, onUnauthorized: _logout)));
+  Future<void> _openCalendar([DateTime? day]) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProCalendarScreen(businessName: _name, onUnauthorized: _logout, initialDay: day)));
     if (mounted) await _refresh();
   }
 
@@ -201,6 +253,8 @@ class _ProDashboardState extends ConsumerState<_ProDashboard> {
         backgroundColor: brandDark, foregroundColor: Colors.white,
         title: Text(s.t('pro.title')),
         actions: [
+          if (PushService.instance.enabled)
+            IconButton(onPressed: _togglePush, icon: Icon(_pushOff ? Icons.notifications_off_outlined : Icons.notifications_active_outlined), tooltip: s.t(_pushOff ? 'push.turnOn' : 'push.turnOff')),
           IconButton(onPressed: _openCalendar, icon: const Icon(Icons.calendar_month), tooltip: s.t('cal.title')),
           IconButton(onPressed: _logout, icon: const Icon(Icons.logout), tooltip: s.t('pro.logout')),
         ],

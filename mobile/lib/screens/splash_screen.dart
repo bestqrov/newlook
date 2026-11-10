@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../app.dart' show openFromPush;
 import '../l10n/strings.dart';
+import '../push/push_service.dart';
 import '../state/providers.dart';
 import '../theme/brand.dart';
 
@@ -38,7 +40,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
       await catalog.timeout(const Duration(milliseconds: 1500));
     } catch (_) {/* offline or slow: the home screen retries */}
     if (!mounted) return;
-    context.go(ref.read(onboardingProvider) ? '/' : '/welcome');
+    final onboarded = ref.read(onboardingProvider);
+    context.go(onboarded ? '/' : '/welcome');
+    // Opened by tapping a notification: continue to its screen.
+    final pending = PushService.instance.takePending();
+    if (onboarded && pending != null) openFromPush(pending);
   }
 
   @override

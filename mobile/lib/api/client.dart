@@ -45,6 +45,7 @@ class ApiClient {
   Future<Json> patch(String path, Object body) => _send(() => dio.patch(path, data: body));
   Future<Json> put(String path, Object body) => _send(() => dio.put(path, data: body));
   Future<Json> delete(String path) => _send(() => dio.delete(path));
+  Future<Json> deleteWith(String path, Object body) => _send(() => dio.delete(path, data: body));
 
   Future<Json> _send(Future<Response<dynamic>> Function() call) async {
     try {

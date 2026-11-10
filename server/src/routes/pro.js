@@ -3,7 +3,7 @@ import { z } from "zod"
 import { DateTime } from "luxon"
 import { limiter } from "../lib/limits.js"
 import { config } from "../config.js"
-import { Booking, Business, Offer, Payment, Plan, Portfolio, Service, Subscription } from "../models.js"
+import { Booking, Business, Device, Offer, Payment, Plan, Portfolio, Service, Subscription } from "../models.js"
 import {
   CATEGORIES, CITIES, HttpError, ah, badRequest, businessIsActive, conflict, normalizePhone,
   notFound, parse, requireId,
@@ -13,6 +13,7 @@ import { PRIVATE_DIR, PUBLIC_DIR, removeUpload, saveUpload, upload } from "../li
 import { categoryByKey, categoryByValue } from "../catalog/categories.js"
 import { addressSchema, checkHammamExtras, parseAmenities, parseExtras, parseTags } from "../lib/extras.js"
 import { presentMany } from "../lib/present.js"
+import { PUSH_LANGS, later, notifyBookingStatus } from "../lib/notify.js"
 
 const r = Router()
 r.use(requireAuth)
@@ -199,7 +200,27 @@ r.patch("/bookings/:id", ah(async (req, res) => {
   const allowedFrom = Object.keys(transitions).filter((k) => transitions[k].includes(status))
   const x = await Booking.findOneAndUpdate({ _id: requireId(req.params.id), businessId: b._id, status: { $in: allowedFrom } }, { $set: { status } }, { new: true })
   if (!x) throw conflict("invalid_transition")
+  later(notifyBookingStatus(x._id, status))
   res.json({ status: x.status })
+}))
+
+// ─── Push notification devices (the pro's phones) ─────────────────
+const deviceInput = z.object({ token: z.string().min(20).max(4096), lang: z.enum(PUSH_LANGS).default("ar") })
+r.post("/devices", ah(async (req, res) => {
+  const { token, lang } = parse(deviceInput, req.body)
+  // A token belongs to one phone: re-registering moves it to the signed-in account.
+  await Device.updateOne({ token }, { $set: { userId: req.user._id, lang } }, { upsert: true })
+  if ((await Device.countDocuments({ userId: req.user._id })) > 10) {
+    const old = await Device.find({ userId: req.user._id }).sort({ updatedAt: -1 }).skip(10).select("_id").lean()
+    await Device.deleteMany({ _id: { $in: old.map((d) => d._id) } })
+  }
+  res.json({ ok: true })
+}))
+
+r.delete("/devices", ah(async (req, res) => {
+  const { token } = parse(deviceInput.pick({ token: true }), req.body)
+  await Device.deleteOne({ token, userId: req.user._id })
+  res.json({ ok: true })
 }))
 
 // ─── Client offers in my city & specialty ──────────────────────────

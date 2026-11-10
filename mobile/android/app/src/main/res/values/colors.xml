@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="splash_bg">#14021C</color>
+    <color name="notif_color">#46085C</color>
 </resources>
