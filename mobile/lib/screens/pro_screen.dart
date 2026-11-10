@@ -13,6 +13,8 @@ import '../state/providers.dart';
 import '../util/format.dart';
 import '../theme/brand.dart';
 import '../widgets/live_badge.dart';
+import '../home/visuals.dart';
+import 'pro_welcome.dart';
 
 /// Login form, or the pro dashboard when a session exists.
 class ProScreen extends ConsumerStatefulWidget {
@@ -25,10 +27,6 @@ class _ProScreenState extends ConsumerState<ProScreen> {
   bool _loading = true;
   ProBusiness? _business;
   bool _signedIn = false;
-  final _email = TextEditingController();
-  final _password = TextEditingController();
-  String _msg = '';
-  bool _busy = false;
   bool _loggingOut = false;
 
   @override
@@ -37,47 +35,21 @@ class _ProScreenState extends ConsumerState<ProScreen> {
     _check();
   }
 
-  @override
-  void dispose() {
-    _email.dispose();
-    _password.dispose();
-    super.dispose();
-  }
-
   Future<void> _check() async {
     final repo = ref.read(repositoryProvider);
-    final wasSignedIn = _signedIn;
-    final attempted = !_loading;
     try {
       _signedIn = await repo.signedIn();
       _business = _signedIn ? await repo.myBusiness() : null;
-    } catch (e) {
-      if (attempted) {
-        // after a login attempt: keep state, surface the error
-        _signedIn = wasSignedIn;
-        if (mounted) setState(() => _msg = S.of(context).error(e));
-      } else {
-        _signedIn = false;
-      }
+    } catch (_) {
+      _signedIn = false;
     }
     if (mounted) setState(() => _loading = false);
   }
 
-  Future<void> _login() async {
-    final s = S.of(context);
-    setState(() { _busy = true; _msg = ''; });
-    try {
-      final r = await ref.read(repositoryProvider).login(_email.text, _password.text);
-      if (r == 'mfa') {
-        if (mounted) setState(() => _msg = s.t('pro.mfa'));
-      } else {
-        await _check();
-      }
-    } catch (e) {
-      if (mounted) setState(() => _msg = s.error(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+  /// After login / sign-up: errors propagate to the form that called it.
+  Future<void> _afterAuth() async {
+    final biz = await ref.read(repositoryProvider).myBusiness();
+    if (mounted) setState(() { _signedIn = true; _business = biz; });
   }
 
   Future<void> _logout() async {
@@ -95,33 +67,9 @@ class _ProScreenState extends ConsumerState<ProScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final s = S.of(context);
-    if (_loading) return Scaffold(appBar: AppBar(title: Text(s.t('pro.title'))), body: const Center(child: CircularProgressIndicator()));
+    if (_loading) return const Scaffold(backgroundColor: brandDark, body: Center(child: CircularProgressIndicator(color: brandGold)));
     if (_signedIn && _business != null) return _ProDashboard(business: _business!, onLogout: _logout);
-    return Scaffold(
-      appBar: AppBar(title: Text(s.t('pro.title'))),
-      body: ListView(padding: const EdgeInsets.all(24), children: [
-        Center(child: Container(
-          width: 120, height: 120, padding: const EdgeInsets.all(12),
-          decoration: const BoxDecoration(gradient: brandGradient, shape: BoxShape.circle),
-          child: Image.asset(logoAsset),
-        )),
-        const SizedBox(height: 24),
-        if (_signedIn) ...[
-          Text(s.t('pro.noBusiness')),
-          const SizedBox(height: 12),
-          FilledButton(onPressed: () => launchUrl(Uri.parse('$apiBase/pro'), mode: LaunchMode.externalApplication), child: Text(s.t('pro.openSite'))),
-          TextButton(onPressed: _logout, child: Text(s.t('pro.logout'))),
-        ] else ...[
-          TextField(controller: _email, keyboardType: TextInputType.emailAddress, autofillHints: const [AutofillHints.email], decoration: InputDecoration(labelText: s.t('pro.email'))),
-          const SizedBox(height: 12),
-          TextField(controller: _password, obscureText: true, autofillHints: const [AutofillHints.password], decoration: InputDecoration(labelText: s.t('pro.password'))),
-          const SizedBox(height: 16),
-          FilledButton(onPressed: _busy ? null : _login, child: Text(s.t('pro.login'))),
-          if (_msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_msg, style: TextStyle(color: Theme.of(context).colorScheme.error))),
-        ],
-      ]),
-    );
+    return ProWelcome(key: ValueKey(_signedIn), signedIn: _signedIn, onReady: _afterAuth, onLogout: _logout);
   }
 }
 
@@ -135,6 +83,7 @@ class _ProDashboard extends ConsumerStatefulWidget {
 
 class _ProDashboardState extends ConsumerState<_ProDashboard> {
   late Live? _live = widget.business.live;
+  late bool _published = widget.business.published;
   List<QueueEntry> _queue = const [];
   List<ProBooking> _bookings = const [];
   String _msg = '';
@@ -170,7 +119,7 @@ class _ProDashboardState extends ConsumerState<_ProDashboard> {
     try {
       final biz = await repo.myBusiness();
       if (!mounted) return;
-      if (biz != null) setState(() => _live = biz.live);
+      if (biz != null) setState(() { _live = biz.live; _published = biz.published; });
     } on ApiException catch (e) {
       if (e.status == 401) {
         _logout();
@@ -235,8 +184,43 @@ class _ProDashboardState extends ConsumerState<_ProDashboard> {
     final states = cat?.liveStates ?? const <String>[];
     final time = DateFormat('dd/MM HH:mm', 'en');
     return Scaffold(
-      appBar: AppBar(title: Text(widget.business.name), actions: [IconButton(onPressed: _logout, icon: const Icon(Icons.logout), tooltip: s.t('pro.logout'))]),
+      appBar: AppBar(
+        backgroundColor: brandDark, foregroundColor: Colors.white,
+        title: Text(s.t('pro.title')),
+        actions: [IconButton(onPressed: _logout, icon: const Icon(Icons.logout), tooltip: s.t('pro.logout'))],
+      ),
       body: RefreshIndicator(onRefresh: _refresh, child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(16), children: [
+        _Header(
+          name: widget.business.name,
+          category: cat?.label(s.lang) ?? widget.business.category,
+          image: categoryImage(cat?.key ?? ''),
+          live: _live,
+          stats: [
+            (s.t('pro.statBookings'), _bookings.length),
+            if (_hasQueue) (s.t('pro.statQueue'), _queue.length),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (!_published) ...[
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: brandGold.withOpacity(0.18), borderRadius: BorderRadius.circular(16), border: Border.all(color: brandGold)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Icon(Icons.visibility_off_outlined),
+                const SizedBox(width: 8),
+                Expanded(child: Text(s.t('pro.unpublished'))),
+              ]),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: brandPurple, foregroundColor: Colors.white),
+                onPressed: () => launchUrl(Uri.parse('$apiBase/pro'), mode: LaunchMode.externalApplication),
+                icon: const Icon(Icons.open_in_new), label: Text(s.t('pro.editOnSite')),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 16),
+        ],
         if (_msg.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_msg, style: TextStyle(color: theme.colorScheme.error))),
         if (states.isNotEmpty) ...[
           Row(children: [Expanded(child: Text(s.t('pro.status'), style: theme.textTheme.titleLarge)), LiveBadge(live: _live)]),
@@ -282,4 +266,45 @@ class _ProDashboardState extends ConsumerState<_ProDashboard> {
       ])),
     );
   }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.name, required this.category, required this.image, required this.live, required this.stats});
+  final String name, category, image;
+  final Live? live;
+  final List<(String, int)> stats;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(gradient: brandGradient, borderRadius: BorderRadius.circular(24)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Container(
+              padding: const EdgeInsets.all(2),
+              decoration: const BoxDecoration(shape: BoxShape.circle, color: brandGold),
+              child: CircleAvatar(radius: 28, backgroundImage: AssetImage(image)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+              Text(category, style: const TextStyle(color: brandGoldLight)),
+            ])),
+            LiveBadge(live: live),
+          ]),
+          const SizedBox(height: 14),
+          Row(children: [
+            for (final (i, (label, n)) in stats.indexed) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(color: Colors.white.withOpacity(0.1), borderRadius: BorderRadius.circular(14)),
+                child: Column(children: [
+                  Text('$n', style: const TextStyle(color: brandGold, fontSize: 24, fontWeight: FontWeight.bold)),
+                  Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                ]),
+              )),
+            ],
+          ]),
+        ]),
+      );
 }

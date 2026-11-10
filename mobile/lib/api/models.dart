@@ -235,8 +235,9 @@ class ProBooking {
 }
 
 class ProBusiness {
-  const ProBusiness({required this.id, required this.name, required this.category, this.live});
+  const ProBusiness({required this.id, required this.name, required this.category, this.live, this.published = true});
   final String id, name, category;
   final Live? live;
-  factory ProBusiness.fromJson(Json j) => ProBusiness(id: '${j['id']}', name: '${j['name']}', category: '${j['category']}', live: j['live'] is Map ? Live.fromJson(_map(j['live'])) : null);
+  final bool published;
+  factory ProBusiness.fromJson(Json j) => ProBusiness(id: '${j['id']}', name: '${j['name']}', category: '${j['category']}', live: j['live'] is Map ? Live.fromJson(_map(j['live'])) : null, published: j['published'] != false);
 }

@@ -48,6 +48,16 @@ class Repository {
     return d['mfa'] != null ? 'mfa' : 'ok';
   }
 
+  /// New pro account; the server opens the session right away.
+  Future<void> register(String name, String email, String password) async {
+    await api.post('/api/auth/register', {'name': name.trim(), 'email': email.trim(), 'password': password});
+  }
+
+  /// Creates the pro's business, hidden until completed and published on the site.
+  Future<void> createBusiness({required String name, required String category, required String city, required String phone}) async {
+    await api.put('/api/me/business', {'name': name.trim(), 'category': category, 'city': city, 'phone': phone.trim(), 'published': false});
+  }
+
   Future<void> logout() async {
     await api.post('/api/auth/logout');
   }

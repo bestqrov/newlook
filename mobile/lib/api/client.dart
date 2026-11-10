@@ -43,6 +43,7 @@ class ApiClient {
   Future<Json> get(String path, [Map<String, dynamic>? query]) => _send(() => dio.get(path, queryParameters: query));
   Future<Json> post(String path, [Object? body]) => _send(() => dio.post(path, data: body ?? const <String, dynamic>{}));
   Future<Json> patch(String path, Object body) => _send(() => dio.patch(path, data: body));
+  Future<Json> put(String path, Object body) => _send(() => dio.put(path, data: body));
 
   Future<Json> _send(Future<Response<dynamic>> Function() call) async {
     try {
