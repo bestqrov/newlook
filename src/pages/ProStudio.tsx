@@ -129,7 +129,7 @@ export default function ProStudio() {
           <label className="text-sm">{t("اسم الصالون أو الخدمة")}<input required minLength={2} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} className={field} /></label>
           <label className="text-sm">{t("التخصص")}<select value={category} onChange={(e) => setCategory(e.target.value)} className={field}>{CATEGORIES.map((c) => <option key={c} value={c}>{t(c)}</option>)}</select></label>
           <label className="text-sm">{t("المدينة")}<select value={city} onChange={(e) => setCity(e.target.value)} className={field}>{CITIES.map((c) => <option key={c} value={c}>{t(c)}</option>)}</select></label>
-          <label className="text-sm">{t("واتساب النشاط")}<input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="06… أو +212…" className={field} /></label>
+          <label className="text-sm">{t("واتساب النشاط")}<input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder={t("06… أو +212…")} className={field} /></label>
           <label className="text-sm sm:col-span-2">{t("نبذة قصيرة")}<textarea value={bio} maxLength={1000} onChange={(e) => setBio(e.target.value)} rows={3} className={field} /></label>
           <label className="flex items-center gap-3 text-sm sm:col-span-2"><input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} className="h-4 w-4 accent-primary" />{t("نشر البروفايل في دليل نيولوك")}</label>
           <button disabled={busy} className="inline-flex items-center justify-center gap-2 bg-primary px-5 py-3 font-semibold text-primary-foreground disabled:opacity-60 sm:col-span-2">{t("حفظ البروفايل")} <ArrowLeft size={17} /></button>

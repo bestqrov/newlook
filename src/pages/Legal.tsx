@@ -12,9 +12,9 @@ export default function Legal() {
   const { pathname } = useLocation()
   const idx = Math.max(0, order.indexOf(pathname))
   const doc = (legal as { title: string; body: string }[])[idx]
-  useEffect(() => { document.title = `${doc.title} — نيولوك` }, [doc.title])
+  useEffect(() => { document.title = `${t(doc.title)} — ${t("نيولوك")}` }, [doc.title, t])
   const blocks = doc.body.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean)
-  return <div dir="rtl" className="min-h-screen bg-background text-foreground">
+  return <div className="min-h-screen bg-background text-foreground">
     <header className="border-b border-border"><div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5"><a href="/" className="font-display text-2xl font-bold">{t("نيولوك")}</a><a href="/" className="inline-flex items-center gap-2 text-sm text-primary">{t("الصفحة الرئيسية")} <ArrowLeft size={16} /></a></div></header>
     <main className="mx-auto max-w-3xl px-5 py-12">
       <h1 className="text-4xl">{t(doc.title)}</h1>

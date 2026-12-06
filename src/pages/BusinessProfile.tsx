@@ -43,7 +43,7 @@ export default function BusinessProfile() {
   const bg = category?.theme.assets.background
 
   return <ThemeScope theme={category?.theme} className="min-h-screen">
-    <div dir="rtl" style={bg ? { backgroundImage: `url(${bg})`, backgroundSize: "240px" } : undefined}>
+    <div style={bg ? { backgroundImage: `url(${bg})`, backgroundSize: "240px" } : undefined}>
       <nav className="border-b border-border bg-background/90 backdrop-blur"><div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5"><a href="/" className="font-display text-2xl font-bold">{t("نيولوك")}</a><a href="/#smart-search" className="text-sm text-primary">{t("بحث عن مهني")}</a></div></nav>
       <ProfileHeader business={b} category={category} catalog={catalog} />
       {has("gender_schedule") && <GenderScheduleBar business={b} />}

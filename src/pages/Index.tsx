@@ -33,5 +33,5 @@ export default function Index() {
   const { t } = useTranslation()
   const [profile, setProfile] = useState("")
   useEffect(() => { document.title = t("نيولوك — جمالك يستحق أن يُرى") }, [t])
-  return <div dir="rtl" className="min-h-screen bg-background text-foreground"><SiteHeader /><main><BarberCampaignHero /><SmartSearch /><CityAndCraftDiscovery onProfile={setProfile} /><FeaturedBarberProfiles onProfile={setProfile} /><BeautyMarketplace /><RecentCutsGallery /><AppointmentPreview /><MoroccanPaymentOptions /><PlatformStoryAndTrust /><BarberJoinAndFooter /></main><ProfilePreview name={profile} onClose={() => setProfile("")} /></div>
+  return <div className="min-h-screen bg-background text-foreground"><SiteHeader /><main><BarberCampaignHero /><SmartSearch /><CityAndCraftDiscovery onProfile={setProfile} /><FeaturedBarberProfiles onProfile={setProfile} /><BeautyMarketplace /><RecentCutsGallery /><AppointmentPreview /><MoroccanPaymentOptions /><PlatformStoryAndTrust /><BarberJoinAndFooter /></main><ProfilePreview name={profile} onClose={() => setProfile("")} /></div>
 }
