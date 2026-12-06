@@ -1,6 +1,6 @@
 // Category catalog: single source of truth for themes and features (web + Flutter).
 // Bump CATALOG_VERSION whenever anything in this file changes (clients cache by it).
-export const CATALOG_VERSION = "2026-11-10.1"
+export const CATALOG_VERSION = "2026-11-12.1"
 
 const L = (ar, fr, en, es) => ({ ar, fr, en, es })
 
@@ -14,6 +14,7 @@ export const AMENITIES = {
   towels: L("فوطة متوفرة", "Serviettes fournies", "Towels provided", "Toallas incluidas"),
   private_room: L("حمام خاص", "Hammam privatif", "Private hammam", "Hammam privado"),
   female_staff: L("طاقم نسائي", "Personnel féminin", "Female staff", "Personal femenino"),
+  home_service: L("كيجي للدار", "Se déplace à domicile", "Home visits", "Servicio a domicilio"),
 }
 
 const STATUS_LIGHT = { success: "#2E7D4F", warning: "#9A6416", danger: "#B42318" }
@@ -51,7 +52,7 @@ export const CATEGORIES = [
       { key: "kids", labels: L("أطفال", "Enfants", "Kids", "Niños") },
       { key: "design", labels: L("رسم بالماكينة", "Motifs", "Hair design", "Diseños") },
     ],
-    amenities: ["ac", "wifi", "kids", "card", "parking", "accessible"],
+    amenities: ["ac", "wifi", "kids", "card", "parking", "accessible", "home_service"],
     theme: theme({
       mode: "dark", radius: 4, priceBoard: "chalkboard", display: "Reem Kufi", accent: "Special Elite",
       assets: { headerPattern: "/assets/themes/barber/pole.svg", background: "/assets/themes/barber/wood.svg" },
@@ -62,7 +63,7 @@ export const CATEGORIES = [
   {
     key: "women_salon", value: "صالون نسائي", labels: L("صالون نسائي", "Salon pour femmes", "Women's salon", "Salón de mujeres"),
     features: [], liveStates: [], styleTags: [],
-    amenities: ["ac", "wifi", "female_staff", "kids", "card", "parking", "accessible"],
+    amenities: ["ac", "wifi", "female_staff", "kids", "card", "parking", "accessible", "home_service"],
     theme: theme({
       display: "El Messiri", radius: 16, priceBoard: "menu",
       light: { background: "#FBF3F4", surface: "#FFFFFF", text: "#2A1A20", muted: "#6E5560", primary: "#A3324F", onPrimary: "#FFFFFF", accent: "#9C7A2E", border: "#EBD6DB" },
@@ -72,7 +73,7 @@ export const CATEGORIES = [
   {
     key: "hair", value: "الشعر والتصفيف", labels: L("الشعر والتصفيف", "Coiffure", "Hair styling", "Peluquería"),
     features: [], liveStates: [], styleTags: [],
-    amenities: ["ac", "wifi", "card", "parking", "accessible"],
+    amenities: ["ac", "wifi", "card", "parking", "accessible", "home_service"],
     theme: theme({
       display: "El Messiri", radius: 14, priceBoard: "menu",
       light: { background: "#F7F4FA", surface: "#FFFFFF", text: "#1F1828", muted: "#5F5470", primary: "#6A3D9A", onPrimary: "#FFFFFF", accent: "#A0527A", border: "#E2DAEC" },
@@ -82,7 +83,7 @@ export const CATEGORIES = [
   {
     key: "skincare", value: "العناية بالبشرة", labels: L("العناية بالبشرة", "Soins de la peau", "Skincare", "Cuidado de la piel"),
     features: [], liveStates: [], styleTags: [],
-    amenities: ["ac", "female_staff", "card", "parking", "accessible"],
+    amenities: ["ac", "female_staff", "card", "parking", "accessible", "home_service"],
     theme: theme({
       display: "Tajawal", radius: 18, priceBoard: "menu",
       light: { background: "#F4F7F3", surface: "#FFFFFF", text: "#18241D", muted: "#55665B", primary: "#2F6B4C", onPrimary: "#FFFFFF", accent: "#8A6A3B", border: "#D5E0D7" },
@@ -92,7 +93,7 @@ export const CATEGORIES = [
   {
     key: "nails", value: "الأظافر", labels: L("الأظافر", "Ongles", "Nails", "Uñas"),
     features: [], liveStates: [], styleTags: [],
-    amenities: ["ac", "wifi", "card", "parking", "accessible"],
+    amenities: ["ac", "wifi", "card", "parking", "accessible", "home_service"],
     theme: theme({
       display: "Lalezar", radius: 20, priceBoard: "tiles",
       light: { background: "#FFF6F2", surface: "#FFFFFF", text: "#2A1712", muted: "#6D5249", primary: "#B23A1F", onPrimary: "#FFFFFF", accent: "#7A4FA0", border: "#F0D9CF" },
@@ -115,7 +116,7 @@ export const CATEGORIES = [
   {
     key: "makeup", value: "المكياج", labels: L("المكياج", "Maquillage", "Makeup", "Maquillaje"),
     features: [], liveStates: [], styleTags: [],
-    amenities: ["female_staff", "card", "parking", "accessible"],
+    amenities: ["female_staff", "card", "parking", "accessible", "home_service"],
     theme: theme({
       display: "Aref Ruqaa", radius: 10, priceBoard: "menu",
       light: { background: "#FAF5EE", surface: "#FFFFFF", text: "#22141A", muted: "#645059", primary: "#7A1F3D", onPrimary: "#FFFFFF", accent: "#8C6A1C", border: "#E8D9C6" },

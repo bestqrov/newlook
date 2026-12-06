@@ -8,14 +8,24 @@ class Repository {
 
   Future<Catalog> catalog() async => Catalog.fromJson(await api.get('/api/catalog'));
 
-  Future<List<Business>> search({String? city, String? category, String keyword = '', bool availableNow = false}) async {
+  Future<List<Business>> search({String? city, String? district, String? category, String keyword = '', num? minPrice, num? maxPrice, bool availableNow = false, bool homeService = false}) async {
     final d = await api.get('/api/search', {
       if (city != null) 'city': city,
+      if (district != null) 'district': district,
+      if (minPrice != null) 'minPrice': '$minPrice',
+      if (maxPrice != null) 'budget': '$maxPrice',
       if (category != null) 'category': category,
       if (keyword.trim().isNotEmpty) 'keyword': keyword.trim(),
       if (availableNow) 'availableNow': '1',
+      if (homeService) 'homeService': '1',
     });
     return (d['results'] as List? ?? []).whereType<Map<String, dynamic>>().map(Business.fromJson).toList();
+  }
+
+  /// Districts of active businesses in a city.
+  Future<List<String>> districts(String city) async {
+    final d = await api.get('/api/districts', {'city': city});
+    return (d['districts'] as List? ?? []).map((e) => '$e').toList();
   }
 
   Future<Profile> profile(String id) async => Profile.fromJson(await api.get('/api/businesses/$id'));

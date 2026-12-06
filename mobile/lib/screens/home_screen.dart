@@ -23,15 +23,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _keyword = TextEditingController();
   final _resultsKey = GlobalKey();
   String? _city;
+  String? _district;
+  List<String> _districts = const [];
+  num? _minPrice, _maxPrice;
   String? _category;
   bool _availableNow = false;
+  bool _homeService = false;
   /// Arabic keyword from a quick-pick chip (used when nothing is typed).
   String? _chip;
   late Future<List<Business>> _results = _load();
   late Future<List<Business>> _openNow = ref.read(repositoryProvider).search(availableNow: true);
 
   Future<List<Business>> _load() => ref.read(repositoryProvider).search(
-        city: _city, category: _category, availableNow: _availableNow,
+        city: _city, district: _district, category: _category, minPrice: _minPrice, maxPrice: _maxPrice,
+        availableNow: _availableNow, homeService: _homeService,
         keyword: _keyword.text.trim().isNotEmpty ? _keyword.text : (_chip ?? ''),
       );
 
@@ -71,6 +76,50 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       final ctx = _resultsKey.currentContext;
       if (ctx != null) Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 500), curve: Curves.easeOutCubic);
     });
+  }
+
+  /// City changed: reset the district and load the districts of that city.
+  Future<void> _setCity(String? city) async {
+    _city = city;
+    _district = null;
+    setState(() => _districts = const []);
+    _reload();
+    if (city == null) return;
+    try {
+      final list = await ref.read(repositoryProvider).districts(city);
+      if (mounted && _city == city) setState(() => _districts = list);
+    } catch (_) {/* the district filter just stays hidden */}
+  }
+
+  Future<void> _pickPrice() async {
+    final s = S.of(context);
+    final min = TextEditingController(text: _minPrice?.toString() ?? '');
+    final max = TextEditingController(text: _maxPrice?.toString() ?? '');
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: Text(s.t('home.price')),
+      content: Row(children: [
+        Expanded(child: TextField(controller: min, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: s.t('home.priceMin'), suffixText: s.t('common.mad')))),
+        const SizedBox(width: 12),
+        Expanded(child: TextField(controller: max, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: s.t('home.priceMax'), suffixText: s.t('common.mad')))),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.t('home.priceClear'))),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(s.t('home.priceApply'))),
+      ],
+    ));
+    if (ok == null) return;
+    num? parse(TextEditingController c) { final v = num.tryParse(c.text.trim()); return v != null && v > 0 ? v : null; }
+    _minPrice = ok ? parse(min) : null;
+    _maxPrice = ok ? parse(max) : null;
+    _reload();
+  }
+
+  String _priceLabel(S s) {
+    if (_minPrice == null && _maxPrice == null) return s.t('home.price');
+    final a = _minPrice == null ? '' : formatPrice(_minPrice!), b = _maxPrice == null ? '' : formatPrice(_maxPrice!);
+    if (_maxPrice == null) return s.t('home.priceFrom', {'p': a});
+    if (_minPrice == null) return s.t('home.priceUpTo', {'p': b});
+    return s.t('home.priceRange', {'a': a, 'b': b});
   }
 
   @override
@@ -176,12 +225,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               value: _city,
               decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 12)),
               items: [DropdownMenuItem(value: null, child: Text(s.t('home.allCities'))), for (final c in cities) DropdownMenuItem(value: c, child: Text(cityLabel(c, s.lang)))],
-              onChanged: (v) { _city = v; _reload(); },
+              onChanged: _setCity,
             )),
+            if (_districts.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              Expanded(child: DropdownButtonFormField<String?>(
+                value: _district,
+                isExpanded: true,
+                decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 12)),
+                items: [DropdownMenuItem(value: null, child: Text(s.t('home.allDistricts'))), for (final d in _districts) DropdownMenuItem(value: d, child: Text(d, overflow: TextOverflow.ellipsis))],
+                onChanged: (v) { _district = v; _reload(); },
+              )),
+            ],
           ]),
           const SizedBox(height: 8),
           Wrap(spacing: 6, runSpacing: 6, children: [
             ChoiceChip(label: Text(s.t('home.availableNow')), selected: _availableNow, onSelected: (v) { _availableNow = v; _reload(); }),
+            ChoiceChip(avatar: const Icon(Icons.payments_outlined, size: 18), label: Text(_priceLabel(s)), selected: _minPrice != null || _maxPrice != null, onSelected: (_) => _pickPrice()),
+            ChoiceChip(avatar: const Icon(Icons.home_outlined, size: 18), label: Text(s.t('home.homeService')), selected: _homeService, onSelected: (v) { _homeService = v; _reload(); }),
             if (_category != null)
               InputChip(
                 label: Text(catalog?.categoryOf(_category!).label(s.lang) ?? _category!),
@@ -219,19 +280,22 @@ class _BusinessCard extends StatelessWidget {
     final color = cat?.theme.colors.primary ?? Theme.of(context).colorScheme.primary;
     return Card(clipBehavior: Clip.antiAlias, child: InkWell(
       onTap: () => context.push('/b/${b.id}'),
-      child: SizedBox(height: 116, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // Grows when the city/live/slots line wraps, instead of overflowing.
+      child: IntrinsicHeight(child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 116), child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SizedBox(width: 104, child: BusinessPhoto(b: b)),
         Expanded(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(cat?.label(s.lang) ?? b.category, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
           Text(b.name, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
           const SizedBox(height: 4),
           Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            Text('📍 ${cityLabel(b.city, s.lang)}', style: const TextStyle(fontSize: 12)),
+            Text('📍 ${cityLabel(b.city, s.lang)}${b.address.district.isEmpty ? '' : ' · ${b.address.district}'}', style: const TextStyle(fontSize: 12)),
             LiveBadge(live: b.live),
+            if ((b.slotsToday ?? 0) > 0)
+              Text(b.slotsToday == 1 ? s.t('home.slotLeft') : s.t('home.slotsLeft', {'n': b.slotsToday}), style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w600)),
           ]),
           if (b.price != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${b.service ?? ''} · ${s.t('home.from', {'p': formatPrice(b.price!)})}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
         ]))),
-      ])),
+      ]))),
     ));
   }
 }

@@ -40,11 +40,36 @@ export function normalizeText(s) {
     .replace(/\s+/g, " ").trim()
 }
 
-/** True when every word of `query` appears in `text` (after normalisation). */
+/** Words that mean the same service: Darija, Modern Standard Arabic and French spellings. */
+const SYNONYM_GROUPS = [
+  ["مساج", "ماساج", "massage"],
+  ["مكياج", "ماكياج", "maquillage", "makeup"],
+  ["عروس", "عروسة", "mariée"],
+  ["صبغة", "صباغة", "coloration", "couleur"],
+  ["ليساج", "تمليس", "فرد", "lissage"],
+  ["شلاغم", "شارب", "moustache"],
+  ["طيحان", "تساقط", "chute"],
+  ["سوان", "عناية", "تنظيف", "soin"],
+  ["وجه", "بشرة", "visage"],
+  ["كيس", "كاسة", "تقشير", "كوماج", "gommage", "kessa"],
+  ["حلاوة", "شمع", "إزالة", "cire", "épilation"],
+  ["بلدي", "مغربي", "beldi", "marocain"],
+  ["زيت", "زيوت", "بالزيت", "بالزيوت", "huile", "huiles"],
+  ["سخونة", "ساخنة", "chaude"],
+  ["فوطة", "serviette"],
+  ["سيشوار", "براشينغ", "brushing"],
+  ["ديتوكس", "detox"],
+  ["صابون", "savon"],
+  ["غاسول", "ghassoul"],
+  ["راس", "رأس", "crâne"],
+].map((g) => g.map(normalizeText))
+const SYNONYMS = new Map(SYNONYM_GROUPS.flatMap((g) => g.map((w) => [w, g])))
+
+/** True when every word of `query` (or one of its synonyms) appears in `text` (after normalisation). */
 export function textMatches(text, query) {
   const words = normalizeText(query).split(" ").filter(Boolean)
   const hay = normalizeText(text)
-  return words.every((w) => hay.includes(w))
+  return words.every((w) => (SYNONYMS.get(w) ?? [w]).some((alt) => hay.includes(alt)))
 }
 
 // ─── Phones (Morocco) ───────────────────────────────────────────────
@@ -121,20 +146,24 @@ const MIN_NOTICE_MIN = 30
 export async function computeSlots(business, durationMinutes, day, { audience } = {}) {
   const dayStart = DateTime.fromISO(day, { zone: config.timezone }).startOf("day")
   if (!dayStart.isValid) throw badRequest("invalid_day")
-  const weekday = dayStart.weekday % 7 // luxon: Mon=1..Sun=7 → Sun=0
-  const ranges = (business.hours || []).filter((h) => h.weekday === weekday)
   const schedule = business.extras?.genderSchedule ?? []
   const usesAudience = categoryByValue(business.category).features.includes("gender_schedule") && schedule.length > 0
   if (usesAudience && !["women", "men"].includes(audience)) throw badRequest("audience_required")
-  const allowed = usesAudience ? schedule.filter((s) => s.weekday === weekday && (s.audience === audience || s.audience === "mixed")) : null
-  if (!ranges.length) return []
-
   const dayEnd = dayStart.plus({ days: 1 })
   const busy = await Booking.find({
     businessId: business._id, status: { $in: ["pending", "confirmed"] },
     startsAt: { $lt: dayEnd.toJSDate() }, endsAt: { $gt: dayStart.toJSDate() },
   }).select("startsAt endsAt").lean()
+  return freeSlots(business, durationMinutes, dayStart, busy, usesAudience ? audience : null)
+}
 
+/** Free start times (UTC ISO) of one day. `audience` null = ignore the women/men schedule. */
+function freeSlots(business, durationMinutes, dayStart, busy, audience) {
+  const weekday = dayStart.weekday % 7 // luxon: Mon=1..Sun=7 → Sun=0
+  const ranges = (business.hours || []).filter((h) => h.weekday === weekday)
+  if (!ranges.length) return []
+  const schedule = business.extras?.genderSchedule ?? []
+  const allowed = audience ? schedule.filter((s) => s.weekday === weekday && (s.audience === audience || s.audience === "mixed")) : null
   const earliest = Date.now() + MIN_NOTICE_MIN * 60_000
   const out = []
   for (const r of ranges) {
@@ -148,6 +177,29 @@ export async function computeSlots(business, durationMinutes, day, { audience } 
     }
   }
   return [...new Set(out)].sort()
+}
+
+/**
+ * Bookable start times left today for many businesses, in one bookings query.
+ * `items` = [{ business, durationMinutes }] → Map(businessId → count). Women/men schedules count every audience.
+ */
+export async function slotsLeftToday(items) {
+  const dayStart = DateTime.now().setZone(config.timezone).startOf("day")
+  const dayEnd = dayStart.plus({ days: 1 })
+  const busy = await Booking.find({
+    businessId: { $in: items.map((i) => i.business._id) }, status: { $in: ["pending", "confirmed"] },
+    startsAt: { $lt: dayEnd.toJSDate() }, endsAt: { $gt: dayStart.toJSDate() },
+  }).select("businessId startsAt endsAt").lean()
+  const counts = new Map()
+  for (const { business, durationMinutes } of items) {
+    const id = String(business._id)
+    const mine = busy.filter((b) => String(b.businessId) === id)
+    const schedule = business.extras?.genderSchedule ?? []
+    const audiences = categoryByValue(business.category).features.includes("gender_schedule") && schedule.length ? ["women", "men"] : [null]
+    const starts = new Set(audiences.flatMap((a) => freeSlots(business, durationMinutes, dayStart, mine, a)))
+    counts.set(id, starts.size)
+  }
+  return counts
 }
 
 // ─── Audit ──────────────────────────────────────────────────────────

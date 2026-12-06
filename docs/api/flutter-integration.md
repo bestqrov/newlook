@@ -54,7 +54,7 @@ Default brightness of a profile screen = `theme.mode`.
 - Hammam `extras`: `{ "genderSchedule": [{ "weekday": 5, "start": "08:00", "end": "14:00", "audience": "women|men|mixed|private" }], "ritualSteps": ["<serviceId>"], "bringList": [{ "label": "صابون بلدي", "available": true }] }`; `currentAudience`: `{ "now": "women", "until": "14:00", "next": "men" }` or `null`.
 - Refresh every 60 s while the screen is visible. Directions: `https://www.google.com/maps/dir/?api=1&destination=lat,lng` (fallback: search by `address.line, district, city`).
 
-Lists (`GET /api/businesses`, `GET /api/search?city=&category=&keyword=&budget=&availableNow=1`) return the same business object (plus `cover`, or `service` + `price` for search).
+Lists (`GET /api/businesses`, `GET /api/search?city=&district=&category=&keyword=&minPrice=&budget=&availableNow=1&homeService=1`) return the same business object (plus `cover`, or `service` + `price` + `slotsToday` for search). `budget` is the maximum price; `slotsToday` = bookable times left today for that service. `GET /api/districts?city=` → `{ "districts": ["…"] }`, the districts of active businesses in that city (pass one back as `district`).
 
 ## 3. Walk-in queue (barber, feature `walkin_queue`)
 - Join: `POST /api/businesses/:id/queue` `{ "name": "Ali", "phone": "0612345678" }` → `201 { "id", "token", "position", "estimatedWaitMinutes" }`. **Store `id` + `token` securely** (they are the only proof of the ticket).

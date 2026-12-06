@@ -144,7 +144,7 @@ class Address {
 }
 
 class Business {
-  const Business({required this.id, required this.name, required this.category, required this.city, this.bio = '', this.phone = '', this.categoryKey = 'default', this.address = const Address(), this.amenities = const [], this.chairs, this.genderSchedule = const [], this.ritualSteps = const [], this.bringList = const [], this.todayStatus = const TodayStatus(openNow: false), this.live, this.currentAudience, this.cover, this.service, this.price});
+  const Business({required this.id, required this.name, required this.category, required this.city, this.bio = '', this.phone = '', this.categoryKey = 'default', this.address = const Address(), this.amenities = const [], this.chairs, this.genderSchedule = const [], this.ritualSteps = const [], this.bringList = const [], this.todayStatus = const TodayStatus(openNow: false), this.live, this.currentAudience, this.cover, this.service, this.price, this.slotsToday});
   final String id, name, category, city, bio, phone, categoryKey;
   final Address address;
   final List<String> amenities, ritualSteps;
@@ -156,6 +156,8 @@ class Business {
   final CurrentAudience? currentAudience;
   final String? cover, service;
   final num? price;
+  /// Search only: bookable times left today for the matched service.
+  final int? slotsToday;
 
   factory Business.fromJson(Json j) {
     final extras = _map(j['extras']);
@@ -174,6 +176,7 @@ class Business {
       cover: j['cover'] as String?,
       service: j['service'] as String?,
       price: j['price'] == null ? null : _num(j['price']),
+      slotsToday: _intOrNull(j['slotsToday']),
     );
   }
 }

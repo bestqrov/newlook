@@ -6,7 +6,7 @@ import { DateTime } from "luxon"
 import { Booking, Business, Plan, Portfolio, Service, Setting } from "../models.js"
 import {
   CATEGORIES, CITIES, HttpError, activeBusinessIds, ah, badRequest, businessIsActive,
-  computeSlots, conflict, normalizePhone, notFound, parse, requireId, textMatches, withLock,
+  computeSlots, conflict, normalizePhone, normalizeText, notFound, parse, requireId, slotsLeftToday, textMatches, withLock,
 } from "../lib/common.js"
 import { requireAuth } from "../lib/auth.js"
 import { config } from "../config.js"
@@ -62,32 +62,55 @@ r.get("/businesses/:id", ah(async (req, res) => {
   })
 }))
 
-// GET /api/search?city=&category=&keyword=&budget=  → cheapest matching service per business, cheapest first
-// city and category are optional ("" or missing = all).
+// GET /api/districts?city=  → districts of active businesses in that city (as typed by the pros, deduplicated)
+r.get("/districts", ah(async (req, res) => {
+  const q = parse(z.object({ city: z.enum(CITIES) }), req.query)
+  const biz = await listActive({ city: q.city })
+  const seen = new Map()
+  for (const b of biz) {
+    const d = (b.address?.district ?? "").trim()
+    if (d && !seen.has(normalizeText(d))) seen.set(normalizeText(d), d)
+  }
+  res.json({ districts: [...seen.values()].sort((x, y) => x.localeCompare(y, "ar")) })
+}))
+
+// GET /api/search?city=&district=&category=&keyword=&minPrice=&budget=&availableNow=1&homeService=1
+// → cheapest matching service per business, cheapest first. Everything is optional ("" or missing = all).
+// `budget` is the maximum price. Each result carries `slotsToday`: bookable times left today for that service.
 r.get("/search", ah(async (req, res) => {
   const q = parse(z.object({
     city: z.enum(CITIES).optional(), category: z.enum(CATEGORIES).optional(),
+    district: z.string().trim().max(80).optional().default(""),
     keyword: z.string().trim().max(60).optional().default(""),
+    minPrice: z.coerce.number().min(0).max(100000).optional(),
     budget: z.coerce.number().positive().max(100000).optional(),
     availableNow: z.enum(["0", "1"]).optional(),
+    homeService: z.enum(["0", "1"]).optional(),
   }), req.query)
-  const biz = await listActive({ ...(q.city && { city: q.city }), ...(q.category && { category: q.category }) })
+  const all = await listActive({ ...(q.city && { city: q.city }), ...(q.category && { category: q.category }) })
+  const biz = q.district ? all.filter((b) => sameDistrict(b.address?.district, q.district)) : all
   if (!biz.length) return res.json({ results: [] })
+  const price = { ...(q.minPrice !== undefined && { $gte: q.minPrice }), ...(q.budget && { $lte: q.budget }) }
   const services = await Service.find({
     businessId: { $in: biz.map((b) => b._id) },
-    ...(q.budget && { price: { $lte: q.budget } }),
+    ...(Object.keys(price).length && { price }),
   }).sort({ price: 1 }).lean()
   const presented = new Map((await presentMany(biz)).map((p) => [p.id, p]))
-  const results = []
+  const found = []
   for (const b of biz) {
     const p = presented.get(String(b._id))
     if (q.availableNow === "1" && !["free", "quiet"].includes(p.live?.state)) continue
+    if (q.homeService === "1" && !p.amenities.includes("home_service")) continue
     const best = services.find((s) => String(s.businessId) === p.id && (!q.keyword || textMatches(s.name, q.keyword)))
-    if (best) results.push({ ...p, service: best.name, price: best.price })
+    if (best) found.push({ b, p, best })
   }
+  const left = await slotsLeftToday(found.map(({ b, best }) => ({ business: b, durationMinutes: best.durationMinutes })))
+  const results = found.map(({ p, best }) => ({ ...p, service: best.name, price: best.price, slotsToday: left.get(p.id) ?? 0 }))
   results.sort((a, c) => a.price - c.price)
   res.json({ results })
 }))
+
+const sameDistrict = (a, b) => normalizeText(a ?? "") === normalizeText(b)
 
 // GET /api/businesses/:id/slots?service=&day=YYYY-MM-DD
 r.get("/businesses/:id/slots", ah(async (req, res) => {

@@ -28,7 +28,7 @@ class AmenityChips extends StatelessWidget {
   final Catalog? catalog;
   static const _icons = {
     'ac': Icons.ac_unit, 'wifi': Icons.wifi, 'kids': Icons.child_care, 'card': Icons.credit_card, 'parking': Icons.local_parking,
-    'accessible': Icons.accessible, 'towels': Icons.dry_cleaning, 'private_room': Icons.lock, 'female_staff': Icons.face_3,
+    'accessible': Icons.accessible, 'towels': Icons.dry_cleaning, 'private_room': Icons.lock, 'female_staff': Icons.face_3, 'home_service': Icons.home_outlined,
   };
   @override
   Widget build(BuildContext context) {

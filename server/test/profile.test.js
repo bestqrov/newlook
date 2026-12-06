@@ -70,6 +70,40 @@ test("search availableNow keeps only free barbers / quiet hammams", async () => 
   assert.equal(now.data.results[0].live.state, "free")
 })
 
+test("search homeService keeps only pros who visit clients at home", async () => {
+  const a = await createPro("حلاقة رجالية", { city: "وجدة" })
+  await a.c("/api/me/business", { method: "PUT", body: { name: "Home", category: "حلاقة رجالية", city: "وجدة", published: true, amenities: ["home_service"] } })
+  await createPro("حلاقة رجالية", { city: "وجدة" })
+  const all = await client()(`/api/search?city=${encodeURIComponent("وجدة")}`)
+  assert.equal(all.data.results.length, 2)
+  const home = await client()(`/api/search?city=${encodeURIComponent("وجدة")}&homeService=1`)
+  assert.deepEqual(home.data.results.map((x) => x.id), [a.businessId])
+  const hammam = await createPro("الحمام والسبا")
+  const bad = await hammam.c("/api/me/business", { method: "PUT", body: { name: "H", category: "الحمام والسبا", city: "مراكش", published: true, amenities: ["home_service"] } })
+  assert.equal(bad.status, 400)
+})
+
+test("search by district and price range, with slots left today", async () => {
+  const city = "تطوان", cityQ = encodeURIComponent(city)
+  const put = (pro, district) => pro.c("/api/me/business", { method: "PUT", body: { name: "Salon D", category: "حلاقة رجالية", city, published: true, address: { line: "", district } } })
+  const a = await createPro("حلاقة رجالية", { city, services: [{ name: "فيد", price: 40, durationMinutes: 30 }] })
+  await put(a, "المدينة الجديدة")
+  const b = await createPro("حلاقة رجالية", { city, services: [{ name: "فيد", price: 120, durationMinutes: 30 }] })
+  await put(b, "مدينة جديدة")
+  const c = await createPro("حلاقة رجالية", { city, services: [{ name: "فيد", price: 80, durationMinutes: 30 }] })
+  await put(c, "الملاح")
+
+  const d = await client()(`/api/districts?city=${cityQ}`)
+  assert.deepEqual(d.data.districts.length, 2) // "المدينة الجديدة" and "مدينة جديدة" are the same district
+
+  const inDistrict = await client()(`/api/search?city=${cityQ}&district=${encodeURIComponent("مدينة جديدة")}`)
+  assert.deepEqual(inDistrict.data.results.map((x) => x.id).sort(), [a.businessId, b.businessId].sort())
+
+  const range = await client()(`/api/search?city=${cityQ}&minPrice=50&budget=100`)
+  assert.deepEqual(range.data.results.map((x) => x.id), [c.businessId])
+  assert.equal(typeof range.data.results[0].slotsToday, "number")
+})
+
 test("hammam schedule must stay inside opening hours", async () => {
   const { c } = await createPro("الحمام والسبا", { hours: [{ weekday: 1, start: "08:00", end: "20:00" }] })
   const base = { name: "Ha", category: "الحمام والسبا", city: "مراكش", published: true }
