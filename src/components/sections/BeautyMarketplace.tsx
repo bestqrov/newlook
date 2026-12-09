@@ -43,7 +43,7 @@ export function BeautyMarketplace() {
   useEffect(() => {
     let active = true
     // Only published businesses with a valid subscription (filtered server-side).
-    api<{ businesses: Business[] }>("/api/businesses").then((r) => { if (active) setBusinesses(r.businesses) }).catch(() => {})
+    api<{ businesses: Business[] }>("/api/businesses").then((r) => { if (active) setBusinesses(Array.isArray(r?.businesses) ? r.businesses : []) }).catch(() => {})
     return () => { active = false }
   }, [])
 
