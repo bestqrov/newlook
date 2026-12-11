@@ -1,3 +1,4 @@
+import { Hint } from "@/components/Hint"
 import { useEffect, useState } from "react"
 import { ArrowLeft, Clock, MapPin, Search, Wallet } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -64,9 +65,9 @@ export function SmartSearch() {
 
   return <section id="smart-search" className="border-b border-border bg-card py-14 md:py-20">
     <div className="mx-auto max-w-5xl px-5 sm:px-8">
-      <p className="text-sm font-semibold text-primary">{t("بحث ذكي")}</p>
+      <p className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><Search size={16} aria-hidden="true" />{t("بحث ذكي")}</p>
       <h2 className="mt-2 text-3xl sm:text-4xl">{t("قول شنو بغيتي وشحال كتخلص، ونلقاو ليك المكان.")}</h2>
-      <form onSubmit={(event) => void search(event)} className="mt-8 grid gap-4 border border-border bg-background p-5 sm:grid-cols-2 lg:grid-cols-3">
+      <form onSubmit={(event) => void search(event)} className="mt-8 grid gap-4 rounded-2xl border border-border bg-background p-5 shadow-md sm:grid-cols-2 lg:grid-cols-3">
         <label className="text-sm">{t("المدينة")}<select value={city} onChange={(e) => setCity(e.target.value)} className={field}><option value="">{t("كل المدن")}</option>{cities.map((c) => <option key={c} value={c}>{t(c)}</option>)}</select></label>
         <label className="text-sm">{t("الحي")}<select value={district} disabled={!districts.length} onChange={(e) => setDistrict(e.target.value)} className={`${field} disabled:opacity-60`}><option value="">{t("كل الأحياء")}</option>{districts.map((d) => <option key={d} value={d}>{d}</option>)}</select></label>
         <label className="text-sm">{t("التخصص")}<select value={category} onChange={(e) => { setCategory(e.target.value); setStyle(ANY_STYLE) }} className={field}><option value="">{t("كل التخصصات")}</option>{categories.map((c) => <option key={c} value={c}>{t(c)}</option>)}</select></label>
@@ -79,8 +80,9 @@ export function SmartSearch() {
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={availableNow} onChange={(e) => setAvailableNow(e.target.checked)} className="h-4 w-4 accent-primary" />{t("ممكن نستقبلوك دابا")}</label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={homeService} onChange={(e) => setHomeService(e.target.checked)} className="h-4 w-4 accent-primary" />{t("غير اللي كيجيو للدار")}</label>
         </div>
-        <button disabled={busy} className="inline-flex items-center justify-center gap-2 bg-primary px-5 py-3 font-semibold text-primary-foreground disabled:opacity-60 sm:col-span-2 lg:col-span-3"><Search size={18} />{busy ? t("كنقلبو...") : t("ابحث")}</button>
+        <button disabled={busy} className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 font-semibold shadow-md transition-transform hover:-translate-y-0.5 text-primary-foreground disabled:opacity-60 sm:col-span-2 lg:col-span-3"><Search size={18} />{busy ? t("كنقلبو...") : t("ابحث")}</button>
       </form>
+      <Hint className="mt-4">{t("خلي الحي فارغ باش تشوف كل الأماكن فالمدينة، وزيد الثمن إلى بغيتي تبقى فالميزانية ديالك.")}</Hint>
       {error && <p role="status" className="mt-5 text-sm text-destructive">{t("ما قدرناش نقلبو دابا. عاود المحاولة.")}</p>}
       {results && results.length > 0 && <div className="mt-6 grid gap-4 sm:grid-cols-2">{results.map(card)}</div>}
       {results && results.length === 0 && <>

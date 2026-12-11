@@ -1,4 +1,4 @@
-/* NewLook design tokens: palette "Emerald & Brass" · fonts Cairo / IBM Plex Sans Arabic. */
+/* NewLook design tokens: palette "Rose & Or" (wellness) · fonts Cairo / IBM Plex Sans Arabic. */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -12,31 +12,33 @@
 @layer base {
   :root {
     /* Surfaces — warm, slightly-off-white paper (not flat #fff) */
-    --background: 152 30% 97%;
-    --foreground: 152 28% 13%;
+    --background: 24 45% 97%;
+    --foreground: 345 16% 20%;
     --header-fg-transparent: var(--foreground);
-    --primary-on-media: 152 55% 67.8%;
-    --primary-on-media-foreground: 152 28% 13%;
+    --primary-on-media: 345 70% 84%;
+    --primary-on-media-foreground: 345 30% 16%;
 
-    --card: 152 30% 97%;
-    --card-foreground: 152 28% 13%;
+    --card: 0 0% 100%;
+    --card-foreground: 345 16% 20%;
 
-    --popover: 152 30% 97%;
-    --popover-foreground: 152 28% 13%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 345 16% 20%;
 
     /* Brand action color — refined indigo (premium, versatile) */
-    --primary: 152 55% 32.9%;
-    --primary-foreground: 152 30% 98%;
+    --primary: 348 42% 50%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 240 14% 96%;
-    --secondary-foreground: 240 18% 14%;
+    --secondary: 20 45% 93%;
+    --secondary-foreground: 345 16% 20%;
 
-    --muted: 152 20% 94%;
-    --muted-foreground: 240 8% 44%;
+    --muted: 20 35% 94%;
+    --muted-foreground: 345 8% 42%;
 
     /* Kept subtle (shadcn uses this for hover backgrounds, NOT the brand color) */
-    --accent: 42 55% 92%;
-    --accent-foreground: 42 55% 30%;
+    --accent: 40 60% 90%;
+    --accent-foreground: 38 55% 30%;
+    /* Gold, for stars, badges and small highlights. */
+    --gold: 40 55% 54%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
@@ -44,18 +46,18 @@
     --success: 152 56% 40%;
     --success-foreground: 0 0% 100%;
 
-    --border: 152 20% 88%;
-    --input: 240 16% 90%;
-    --ring: 152 55% 32.9%;
+    --border: 15 25% 88%;
+    --input: 15 25% 86%;
+    --ring: 348 42% 50%;
 
     /* Rounder = more premium */
-    --radius: 0.75rem;
+    --radius: 1rem;
 
     /* Premium soft, layered elevation (used via tailwind boxShadow tokens) */
-    --shadow-sm: 0 1px 2px 0 hsl(240 30% 12% / 0.04), 0 1px 3px 0 hsl(240 30% 12% / 0.06);
-    --shadow-md: 0 2px 4px -1px hsl(240 30% 12% / 0.06), 0 8px 16px -4px hsl(240 30% 12% / 0.08);
-    --shadow-lg: 0 4px 8px -2px hsl(240 30% 12% / 0.07), 0 20px 40px -8px hsl(240 30% 12% / 0.12);
-    --shadow-xl: 0 8px 16px -4px hsl(240 30% 12% / 0.08), 0 32px 64px -12px hsl(240 30% 12% / 0.16);
+    --shadow-sm: 0 1px 2px 0 hsl(345 30% 20% / 0.04), 0 1px 3px 0 hsl(345 30% 20% / 0.06);
+    --shadow-md: 0 2px 4px -1px hsl(345 30% 20% / 0.06), 0 8px 16px -4px hsl(345 30% 20% / 0.08);
+    --shadow-lg: 0 4px 8px -2px hsl(345 30% 20% / 0.07), 0 20px 40px -8px hsl(345 30% 20% / 0.12);
+    --shadow-xl: 0 8px 16px -4px hsl(345 30% 20% / 0.08), 0 32px 64px -12px hsl(345 30% 20% / 0.16);
     --shadow-glow: 0 0 0 1px hsl(var(--primary) / 0.10), 0 8px 32px -8px hsl(var(--primary) / 0.35);
 
     /* Typography — durable premium floor. First builds/redesigns may replace
@@ -76,26 +78,27 @@
 
   .dark {
     /* Deep, slightly-blue ink (not pure black) — premium dark */
-    --background: 240 16% 6%;
-    --foreground: 240 12% 96%;
+    --background: 345 18% 8%;
+    --foreground: 20 30% 95%;
 
-    --card: 240 15% 9%;
-    --card-foreground: 240 12% 96%;
+    --card: 345 16% 11%;
+    --card-foreground: 20 30% 95%;
 
-    --popover: 240 16% 8%;
-    --popover-foreground: 240 12% 96%;
+    --popover: 345 16% 8%;
+    --popover-foreground: 345 12% 96%;
 
-    --primary: 152 60% 58%;
-    --primary-foreground: 240 30% 8%;
+    --primary: 348 60% 72%;
+    --primary-foreground: 345 30% 10%;
 
-    --secondary: 240 10% 15%;
-    --secondary-foreground: 240 12% 96%;
+    --secondary: 345 10% 15%;
+    --secondary-foreground: 345 12% 96%;
 
-    --muted: 240 10% 15%;
-    --muted-foreground: 240 8% 62%;
+    --muted: 345 10% 15%;
+    --muted-foreground: 345 8% 62%;
 
-    --accent: 243 40% 18%;
-    --accent-foreground: 243 80% 84%;
+    --accent: 38 30% 18%;
+    --accent-foreground: 40 70% 80%;
+    --gold: 40 60% 62%;
 
     --destructive: 0 62% 46%;
     --destructive-foreground: 0 0% 100%;
@@ -103,9 +106,9 @@
     --success: 152 50% 46%;
     --success-foreground: 0 0% 100%;
 
-    --border: 240 10% 17%;
-    --input: 240 10% 17%;
-    --ring: 152 60% 58%;
+    --border: 345 10% 17%;
+    --input: 345 10% 17%;
+    --ring: 348 60% 72%;
 
     --shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.30), 0 1px 3px 0 hsl(0 0% 0% / 0.40);
     --shadow-md: 0 2px 4px -1px hsl(0 0% 0% / 0.35), 0 8px 16px -4px hsl(0 0% 0% / 0.45);
@@ -113,13 +116,13 @@
     --shadow-xl: 0 8px 16px -4px hsl(0 0% 0% / 0.45), 0 32px 64px -12px hsl(0 0% 0% / 0.65);
     --shadow-glow: 0 0 0 1px hsl(var(--primary) / 0.20), 0 8px 40px -8px hsl(var(--primary) / 0.45);
 
-    --sidebar-background: 240 16% 8%;
-    --sidebar-foreground: 240 10% 90%;
+    --sidebar-background: 345 16% 8%;
+    --sidebar-foreground: 345 10% 90%;
     --sidebar-primary: 243 75% 68%;
-    --sidebar-primary-foreground: 240 30% 8%;
-    --sidebar-accent: 240 10% 15%;
-    --sidebar-accent-foreground: 240 12% 96%;
-    --sidebar-border: 240 10% 17%;
+    --sidebar-primary-foreground: 345 30% 8%;
+    --sidebar-accent: 345 10% 15%;
+    --sidebar-accent-foreground: 345 12% 96%;
+    --sidebar-border: 345 10% 17%;
     --sidebar-ring: 243 75% 68%;
   }
 }
@@ -239,4 +242,11 @@
   --input: 0 0% 82%;
   --ring: 0 0% 100%;
   color: hsl(var(--foreground));
+}
+
+/* Wellness polish: soft rounded cards and buttons everywhere. */
+@layer components {
+  .bg-card.border, section.border { border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+  .hint { display: flex; gap: .6rem; align-items: flex-start; border-radius: calc(var(--radius) - 4px); background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); padding: .75rem 1rem; font-size: .875rem; line-height: 1.6; }
+  .soft-glow { background-image: radial-gradient(ellipse at 15% 10%, hsl(var(--primary) / .10), transparent 40%), radial-gradient(ellipse at 85% 90%, hsl(var(--gold) / .14), transparent 40%); }
 }
