@@ -2,7 +2,7 @@ import { Router } from "express"
 import { z } from "zod"
 import { Audit, Booking, Business, Offer, Payment, Plan, Portfolio, Service, Setting, Subscription, User } from "../models.js"
 import {
-  CATEGORIES, CITIES, ah, badRequest, conflict, extendSubscription, normalizePhone, notFound, parse, requireId, audit,
+  CATEGORIES, CITIES, COUNTRY_CODES, ah, cityInCountry, badRequest, conflict, extendSubscription, normalizePhone, notFound, parse, requireId, audit,
 } from "../lib/common.js"
 import { requireAdmin } from "../lib/auth.js"
 import { PRIVATE_DIR, PUBLIC_DIR, privateFile, removeUpload } from "../lib/uploads.js"
@@ -21,7 +21,7 @@ r.get("/businesses", ah(async (_req, res) => {
     businesses: biz.map((b) => {
       const s = subOf.get(String(b._id))
       return {
-        id: String(b._id), name: b.name, category: b.category, city: b.city, phone: b.phone, bio: b.bio,
+        id: String(b._id), name: b.name, category: b.category, city: b.city, country: b.country ?? "MA", phone: b.phone, bio: b.bio,
         published: b.published, createdAt: b.createdAt,
         subscription: s ? { status: s.status, expiresAt: s.expiresAt, planName: s.planId?.name ?? null } : null,
       }
@@ -40,10 +40,14 @@ r.get("/businesses/:id/details", ah(async (req, res) => {
 
 r.patch("/businesses/:id", ah(async (req, res) => {
   const body = parse(z.object({
-    name: z.string().trim().min(2).max(100), category: z.enum(CATEGORIES), city: z.enum(CITIES),
+    name: z.string().trim().min(2).max(100), category: z.enum(CATEGORIES), city: z.enum(CITIES), country: z.enum(COUNTRY_CODES),
     phone: z.string().trim().max(30), bio: z.string().trim().max(1000), published: z.boolean(),
   }).partial(), req.body)
-  if (body.phone) { body.phone = normalizePhone(body.phone); if (!body.phone) throw badRequest("invalid_phone") }
+  const current = await Business.findById(requireId(req.params.id)).lean()
+  if (!current) throw notFound()
+  const country = body.country ?? current.country ?? "MA"
+  if ((body.city || body.country) && !cityInCountry(body.city ?? current.city, country)) throw badRequest("invalid_city")
+  if (body.phone) { body.phone = normalizePhone(body.phone, country); if (!body.phone) throw badRequest("invalid_phone") }
   const b = await Business.findByIdAndUpdate(requireId(req.params.id), { $set: body }, { new: true, runValidators: true })
   if (!b) throw notFound()
   await audit(req, "business.update", b._id, body)

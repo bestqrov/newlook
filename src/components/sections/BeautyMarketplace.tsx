@@ -1,3 +1,4 @@
+import { countryOfCity } from "@/lib/countries"
 import { useEffect, useMemo, useState } from "react"
 import { ArrowLeft, MapPin, Search } from "lucide-react"
 import { useTranslation } from 'react-i18next'
@@ -15,6 +16,7 @@ type Business = {
   name: string
   category: string
   city: string
+  country?: string
   bio: string
   phone: string
   cover: string | null
@@ -75,7 +77,7 @@ export function BeautyMarketplace() {
       </div>
       {visible.length ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{visible.map((business) => {
         const cover = business.cover ? fileUrl(business.cover) : categoryImage(t(business.category), t("الحمام والسبا"), t("الحمام"), t("الأظافر"), t("العناية بالبشرة"))
-        const wa = waLink(business.phone, t("سلام، بغيت ناخد موعد عند {{name}}.", { name: business.name }))
+        const wa = waLink(business.phone, t("سلام، بغيت ناخد موعد عند {{name}}.", { name: business.name }), business.country ?? countryOfCity(business.city))
         return <article key={business.id} className="group overflow-hidden border border-border bg-card transition-colors hover:border-primary">
           <img src={cover} alt={`${business.name} — ${business.category}`} className="h-56 w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]" />
           <div className="p-5"><p className="text-xs font-semibold text-primary">{t(business.category)}</p><LiveBadge live={business.live} className="mt-2" /><h3 className="mt-2 text-2xl">{t(business.name)}</h3><p className="mt-2 flex items-center gap-1 text-sm text-muted-foreground"><MapPin size={15} />{business.city}</p><p className="mt-3 line-clamp-2 min-h-12 text-sm leading-6 text-muted-foreground">{business.bio}</p>

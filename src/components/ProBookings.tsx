@@ -1,3 +1,4 @@
+import { useCurrency } from "@/lib/countries"
 import { useCallback, useEffect, useState } from "react"
 import { Plus, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -13,6 +14,7 @@ const subLabel: Record<string, string> = { trial: "فترة تجريبية", act
 
 export default function ProBookings({ initialHours, subscription }: { initialHours: Hour[]; subscription: Sub }) {
   const { t } = useTranslation()
+  const cur = useCurrency(), curA = useCurrency("درهماً")
   const [hours, setHours] = useState<Hour[]>(initialHours)
   const [bookings, setBookings] = useState<Booking[]>([])
   const [note, setNote] = useState("")
@@ -53,7 +55,7 @@ export default function ProBookings({ initialHours, subscription }: { initialHou
         {note && <p role="status" className="mt-2 text-sm">{t(note)}</p>}
       </div>
       <div><h3 className="font-semibold">{t("طلبات الحجز")}</h3>
-        {bookings.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">{t("ما كاين حتى حجز دابا.")}</p> : <ul className="mt-3 divide-y divide-border text-sm">{bookings.map((b) => <li key={b.id} className="py-3"><div className="flex justify-between gap-2"><strong>{b.clientName}</strong><span className="text-xs text-muted-foreground">{statusText(b.status)}</span></div><p className="text-muted-foreground">{b.serviceName} · {b.price} {t("درهماً")} · {fmt(b.startsAt)}</p><a href={`tel:${b.clientPhone}`} dir="ltr" className="block text-start text-xs">{b.clientPhone}</a>
+        {bookings.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">{t("ما كاين حتى حجز دابا.")}</p> : <ul className="mt-3 divide-y divide-border text-sm">{bookings.map((b) => <li key={b.id} className="py-3"><div className="flex justify-between gap-2"><strong>{b.clientName}</strong><span className="text-xs text-muted-foreground">{statusText(b.status)}</span></div><p className="text-muted-foreground">{b.serviceName} · {b.price} {t(curA)} · {fmt(b.startsAt)}</p><a href={`tel:${b.clientPhone}`} dir="ltr" className="block text-start text-xs">{b.clientPhone}</a>
           <div className="mt-2 flex gap-3 text-xs">{b.status === "pending" && <button onClick={() => void setStatus(b.id, "confirmed")} className="text-primary">{t("تأكيد")}</button>}{(b.status === "pending" || b.status === "confirmed") && <button onClick={() => void setStatus(b.id, "cancelled")} className="text-destructive">{t("إلغاء")}</button>}{b.status === "confirmed" && <button onClick={() => void setStatus(b.id, "done")} className="text-muted-foreground">{t("تم")}</button>}</div></li>)}</ul>}
       </div>
     </div>

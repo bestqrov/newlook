@@ -1,3 +1,4 @@
+import { useCurrency } from "@/lib/countries"
 import { useState } from "react"
 import { Sparkles } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -6,6 +7,7 @@ import type { Service } from "@/lib/business-types"
 /** Hammam "build your ritual": toggles steps, shows the total, hands the selection to the booking form. */
 export default function RitualBuilder({ services, ritualSteps, onChoose }: { services: Service[]; ritualSteps: string[]; onChoose: (ids: string[]) => void }) {
   const { t } = useTranslation()
+  const cur = useCurrency(), curA = useCurrency("درهماً")
   const steps = ritualSteps.map((id) => services.find((s) => s.id === id)).filter((s): s is Service => !!s)
   const [picked, setPicked] = useState<string[]>(() => steps.slice(0, 1).map((s) => s.id))
   if (steps.length < 2) return null
@@ -21,7 +23,7 @@ export default function RitualBuilder({ services, ritualSteps, onChoose }: { ser
         <span className="text-muted-foreground">{s.durationMinutes} {t("دقيقة")} · <strong className="text-foreground">{s.price}</strong></span>
       </label>
     </li>)}</ol>
-    <p className="mt-4 text-sm">{t("{{n}} مراحل · {{m}} دقيقة · {{p}} درهماً", { n: chosen.length, m: minutes, p: total })}</p>
+    <p className="mt-4 text-sm">{`${t("{{n}} مراحل · {{m}} دقيقة", { n: chosen.length, m: minutes })} · ${total} ${t(curA)}`}</p>
     <button disabled={!chosen.length} onClick={() => { onChoose(chosen.map((s) => s.id)); document.getElementById("booking")?.scrollIntoView({ behavior: "smooth" }) }} className="mt-3 w-full rounded-[var(--radius)] bg-primary px-5 py-3 font-semibold text-primary-foreground disabled:opacity-50">{t("اختار الوقت")}</button>
   </section>
 }

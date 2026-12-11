@@ -5,7 +5,7 @@ import { limiter } from "../lib/limits.js"
 import { DateTime } from "luxon"
 import { Booking, Business, Plan, Portfolio, Service, Setting } from "../models.js"
 import {
-  CATEGORIES, CITIES, HttpError, activeBusinessIds, ah, badRequest, businessIsActive,
+  CATEGORIES, CITIES, COUNTRY_CODES, HttpError, countryFilter, activeBusinessIds, ah, badRequest, businessIsActive,
   computeSlots, conflict, normalizePhone, normalizeText, notFound, parse, requireId, slotsLeftToday, textMatches, withLock,
 } from "../lib/common.js"
 import { requireAuth } from "../lib/auth.js"
@@ -33,8 +33,8 @@ const totalMinutes = (list) => list.reduce((n, s) => n + s.durationMinutes, 0)
 
 // GET /api/businesses?category=&city=
 r.get("/businesses", ah(async (req, res) => {
-  const q = parse(z.object({ category: z.enum(CATEGORIES).optional(), city: z.enum(CITIES).optional() }), req.query)
-  const biz = await listActive({ ...(q.category && { category: q.category }), ...(q.city && { city: q.city }) })
+  const q = parse(z.object({ category: z.enum(CATEGORIES).optional(), city: z.enum(CITIES).optional(), country: z.enum(COUNTRY_CODES).optional() }), req.query)
+  const biz = await listActive({ ...(q.country && countryFilter(q.country)), ...(q.category && { category: q.category }), ...(q.city && { city: q.city }) })
   const covers = await Portfolio.aggregate([
     { $match: { businessId: { $in: biz.map((b) => b._id) }, published: true } },
     { $sort: { createdAt: -1 } },
@@ -64,8 +64,8 @@ r.get("/businesses/:id", ah(async (req, res) => {
 
 // GET /api/districts?city=  → districts of active businesses in that city (as typed by the pros, deduplicated)
 r.get("/districts", ah(async (req, res) => {
-  const q = parse(z.object({ city: z.enum(CITIES) }), req.query)
-  const biz = await listActive({ city: q.city })
+  const q = parse(z.object({ city: z.enum(CITIES), country: z.enum(COUNTRY_CODES).optional() }), req.query)
+  const biz = await listActive({ ...(q.country && countryFilter(q.country)), city: q.city })
   const seen = new Map()
   for (const b of biz) {
     const d = (b.address?.district ?? "").trim()
@@ -79,7 +79,7 @@ r.get("/districts", ah(async (req, res) => {
 // `budget` is the maximum price. Each result carries `slotsToday`: bookable times left today for that service.
 r.get("/search", ah(async (req, res) => {
   const q = parse(z.object({
-    city: z.enum(CITIES).optional(), category: z.enum(CATEGORIES).optional(),
+    city: z.enum(CITIES).optional(), country: z.enum(COUNTRY_CODES).optional(), category: z.enum(CATEGORIES).optional(),
     district: z.string().trim().max(80).optional().default(""),
     keyword: z.string().trim().max(60).optional().default(""),
     minPrice: z.coerce.number().min(0).max(100000).optional(),
@@ -87,7 +87,7 @@ r.get("/search", ah(async (req, res) => {
     availableNow: z.enum(["0", "1"]).optional(),
     homeService: z.enum(["0", "1"]).optional(),
   }), req.query)
-  const all = await listActive({ ...(q.city && { city: q.city }), ...(q.category && { category: q.category }) })
+  const all = await listActive({ ...(q.country && countryFilter(q.country)), ...(q.city && { city: q.city }), ...(q.category && { category: q.category }) })
   const biz = q.district ? all.filter((b) => sameDistrict(b.address?.district, q.district)) : all
   if (!biz.length) return res.json({ results: [] })
   const price = { ...(q.minPrice !== undefined && { $gte: q.minPrice }), ...(q.budget && { $lte: q.budget }) }
@@ -141,11 +141,10 @@ r.post("/businesses/:id/bookings", bookingLimiter, ah(async (req, res) => {
     lang: z.enum(PUSH_LANGS).optional(),
     website: z.string().max(0).optional(), // honeypot: real users never fill it
   }), req.body)
-  const phone = normalizePhone(body.phone)
-  if (!phone) throw badRequest("invalid_phone")
-
   const b = await Business.findOne({ _id: id, published: true }).lean()
   if (!b || !(await businessIsActive(b._id))) throw notFound()
+  const phone = normalizePhone(body.phone, b.country)
+  if (!phone) throw badRequest("invalid_phone")
   const list = await servicesOf(b._id, body.serviceIds ?? (body.serviceId ? [body.serviceId] : []))
   const duration = totalMinutes(list)
 

@@ -1,3 +1,4 @@
+import { CountryContext, countryOfCity } from "@/lib/countries"
 import { useCallback, useEffect, useState } from "react"
 import { Sparkles, Tag } from "lucide-react"
 import { Hint } from "@/components/Hint"
@@ -44,7 +45,7 @@ export default function BusinessProfile() {
   const has = (f: string) => !!category?.features.includes(f)
   const bg = category?.theme.assets.background
 
-  return <ThemeScope theme={category?.theme} className="min-h-screen">
+  return <CountryContext.Provider value={b.country ?? countryOfCity(b.city)}><ThemeScope theme={category?.theme} className="min-h-screen">
     <div style={bg ? { backgroundImage: `url(${bg})`, backgroundSize: "240px" } : undefined}>
       <nav className="border-b border-border bg-background/90 backdrop-blur"><div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5"><a href="/" className="inline-flex items-center gap-2 font-display text-2xl font-bold"><span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-primary-foreground"><Sparkles size={16} aria-hidden="true" /></span>{t("نيولوك")}</a><a href="/#smart-search" className="text-sm text-primary">{t("بحث عن مهني")}</a></div></nav>
       <ProfileHeader business={b} category={category} catalog={catalog} />
@@ -62,5 +63,5 @@ export default function BusinessProfile() {
         </aside>
       </main>
     </div>
-  </ThemeScope>
+  </ThemeScope></CountryContext.Provider>
 }

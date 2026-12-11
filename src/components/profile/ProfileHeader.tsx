@@ -1,3 +1,4 @@
+import { countryOfCity } from "@/lib/countries"
 import { MapPin, MessageCircle, Navigation, Phone, Clock } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { labelOf, type Catalog, type CategoryDef } from "@/lib/catalog-api"
@@ -15,7 +16,7 @@ export function directionsUrl(b: PublicBusiness): string {
 export default function ProfileHeader({ business: b, category, catalog }: { business: PublicBusiness; category: CategoryDef | null; catalog: Catalog | null }) {
   const { t, i18n } = useTranslation()
   const pattern = category?.theme.assets.headerPattern
-  const wa = waLink(b.phone, t("سلام، بغيت ناخد موعد عند {{name}}.", { name: b.name }))
+  const wa = waLink(b.phone, t("سلام، بغيت ناخد موعد عند {{name}}.", { name: b.name }), b.country ?? countryOfCity(b.city))
   const ts = b.todayStatus
   const today = ts.openNow ? t("مفتوح حتى {{time}}", { time: ts.closesAt }) : ts.nextOpen ? t("مسدود · كيحل {{day}} {{time}}", { day: t(DAY_NAMES[ts.nextOpen.weekday]), time: ts.nextOpen.time }) : t("أوقات العمل غير محددة")
   return <header className="border-b border-border bg-card">

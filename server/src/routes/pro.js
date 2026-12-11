@@ -5,7 +5,7 @@ import { limiter } from "../lib/limits.js"
 import { config } from "../config.js"
 import { Booking, Business, Device, Offer, Payment, Plan, Portfolio, Service, Subscription } from "../models.js"
 import {
-  CATEGORIES, CITIES, HttpError, ah, badRequest, businessIsActive, conflict, normalizePhone,
+  CATEGORIES, CITIES, COUNTRY_CODES, HttpError, cityInCountry, countryFilter, ah, badRequest, businessIsActive, conflict, normalizePhone,
   notFound, parse, requireId,
 } from "../lib/common.js"
 import { requireAuth } from "../lib/auth.js"
@@ -51,6 +51,7 @@ const bizInput = z.object({
   name: z.string().trim().min(2).max(100),
   category: z.enum(CATEGORIES),
   city: z.enum(CITIES),
+  country: z.enum(COUNTRY_CODES).default("MA"),
   bio: z.string().trim().max(1000).default(""),
   phone: z.string().trim().max(30).default(""),
   published: z.boolean().default(false),
@@ -62,7 +63,8 @@ const bizInput = z.object({
 r.put("/business", ah(async (req, res) => {
   const { address, amenities: amenInput, extras: extrasInput, ...body } = parse(bizInput, req.body)
   let phone = ""
-  if (body.phone) { phone = normalizePhone(body.phone); if (!phone) throw badRequest("invalid_phone") }
+  if (!cityInCountry(body.city, body.country)) throw badRequest("invalid_city")
+  if (body.phone) { phone = normalizePhone(body.phone, body.country); if (!phone) throw badRequest("invalid_phone") }
   const existing = await myBusiness(req, { required: false })
   const key = categoryByValue(body.category).key
   const sameCategory = existing?.category === body.category
@@ -227,7 +229,7 @@ r.delete("/devices", ah(async (req, res) => {
 r.get("/offers", ah(async (req, res) => {
   const b = await myBusiness(req)
   const list = await Offer.find({
-    status: "open", city: b.city, category: b.category,
+    status: "open", city: b.city, category: b.category, ...countryFilter(b.country ?? "MA"),
     $or: [{ preferredDate: null }, { preferredDate: { $gt: new Date() } }],
   }).sort({ createdAt: -1 }).limit(100).lean()
   res.json({ offers: list.map((o) => ({ id: String(o._id), serviceName: o.serviceName, proposedPrice: o.proposedPrice, preferredDate: o.preferredDate })) })
@@ -241,8 +243,8 @@ r.post("/offers/:id/accept", ah(async (req, res) => {
   const at = new Date(body.appointmentAt)
   if (at <= new Date()) throw badRequest("past_date")
   const o = await Offer.findOneAndUpdate(
-    { _id: requireId(req.params.id), status: "open", businessId: null, city: b.city, category: b.category },
-    { $set: { status: "accepted", businessId: b._id, appointmentAt: at, location: `${b.name}, ${b.city}`, proMessage: body.message || "مرحبا بيك! كنتسناوك فالموعد." } },
+    { _id: requireId(req.params.id), status: "open", businessId: null, city: b.city, category: b.category, ...countryFilter(b.country ?? "MA") },
+    { $set: { status: "accepted", businessId: b._id, appointmentAt: at, location: `${b.name}, ${b.city}`, proMessage: body.message || "مرحباً بك! ننتظرك في الموعد." } },
     { new: true },
   )
   if (!o) throw conflict("offer_taken")

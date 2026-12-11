@@ -7,7 +7,7 @@ export type BringItem = { label: string; available: boolean }
 export type Extras = { chairs?: number; genderSchedule?: ScheduleRange[]; ritualSteps?: string[]; bringList?: BringItem[] }
 export type Address = { line: string; district: string; lat: number | null; lng: number | null }
 export type PublicBusiness = {
-  id: string; name: string; category: string; city: string; bio: string; phone: string
+  id: string; name: string; category: string; city: string; country?: string; bio: string; phone: string
   categoryKey: string; address: Address; amenities: string[]; extras: Extras
   todayStatus: TodayStatus; live: Live | null
   currentAudience: { now: Audience; until: string; next: Audience | null } | null

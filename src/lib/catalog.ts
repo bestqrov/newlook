@@ -1,6 +1,8 @@
+import { countryOf } from "./countries"
 // Must stay in sync with server/src/lib/common.js (the server validates against it).
 export const CATEGORIES = ["حلاقة رجالية", "صالون نسائي", "الشعر والتصفيف", "العناية بالبشرة", "الأظافر", "الحمام والسبا", "المكياج"]
-export const CITIES = ["الدار البيضاء", "الرباط", "مراكش", "طنجة", "فاس", "أكادير", "وجدة", "تطوان", "مكناس", "سلا", "القنيطرة", "تمارة", "المحمدية", "الجديدة", "آسفي", "بني ملال", "الناظور", "خريبكة", "سطات", "برشيد", "تازة", "العرائش", "القصر الكبير", "الحسيمة", "خنيفرة", "تيزنيت", "تارودانت", "إنزكان", "آيت ملول", "ورزازات", "الرشيدية", "الصويرة", "شفشاون", "إفران", "الفنيدق", "المضيق", "مرتيل", "أصيلة", "وزان", "سيدي قاسم", "سيدي سليمان", "الخميسات", "الصخيرات", "بوزنيقة", "بنسليمان", "سيدي بنور", "بركان", "تاوريرت", "جرادة", "الدريوش", "الفقيه بن صالح", "قلعة السراغنة", "ابن جرير", "اليوسفية", "شيشاوة", "أزيلال", "صفرو", "الحاجب", "أزرو", "ميدلت", "زاكورة", "تنغير", "كلميم", "طانطان", "العيون", "بوجدور", "السمارة", "الداخلة", "مدينة أخرى"]
+/** Moroccan cities (other countries: see countries.ts). */
+export const CITIES = countryOf("MA").cities
 export const ANY_STYLE = "أي خدمة"
 /** Service types offered in the search, per specialty ("" = all specialties). */
 export const STYLES_BY_CATEGORY: Record<string, string[]> = {
@@ -24,16 +26,24 @@ export function normalizeText(s: string): string {
 }
 export const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240]
 
-/** wa.me number (212XXXXXXXXX) from any Moroccan format, or "" if invalid. */
-export function waNumber(raw: string | null | undefined): string {
-  let p = String(raw || "").replace(/[^\d+]/g, "").replace(/^(\+|00)212/, "0")
-  if (/^[5-7]\d{8}$/.test(p)) p = "0" + p
-  return /^0[5-7]\d{8}$/.test(p) ? "212" + p.slice(1) : ""
+/**
+ * wa.me number (digits with country code) or "" if invalid. Moroccan numbers are stored "0XXXXXXXXX";
+ * other countries' numbers "+<code><number>". A local number is read in `country` (default Morocco).
+ */
+export function waNumber(raw: string | null | undefined, country = "MA"): string {
+  const p = String(raw || "").replace(/[^\d+]/g, "").replace(/^00/, "+")
+  const ma = (x: string) => { if (/^[5-7]\d{8}$/.test(x)) x = "0" + x; return /^0[5-7]\d{8}$/.test(x) ? "212" + x.slice(1) : "" }
+  if (p.startsWith("+212")) return ma("0" + p.slice(4))
+  if (p.startsWith("+")) return /^\+[1-9]\d{7,14}$/.test(p) ? p.slice(1) : ""
+  const c = countryOf(country)
+  if (c.code === "MA") return ma(p)
+  const local = p.replace(/^0+/, "")
+  return /^\d{6,12}$/.test(local) ? c.dial + local : ""
 }
 
-export function waLink(phone: string | null | undefined, text: string): string {
-  const n = waNumber(phone)
+export function waLink(phone: string | null | undefined, text: string, country = "MA"): string {
+  const n = waNumber(phone, country)
   return n ? `https://wa.me/${n}?text=${encodeURIComponent(text)}` : ""
 }
 
-export const isValidPhone = (p: string) => waNumber(p) !== ""
+export const isValidPhone = (p: string, country = "MA") => waNumber(p, country) !== ""

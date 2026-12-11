@@ -3,7 +3,8 @@ import { ArrowLeft, Camera, LogOut, Plus, Scissors, Sparkles, Store, Trash2, Upl
 import { Hint } from "@/components/Hint"
 import { useTranslation } from "react-i18next"
 import { api, auth, errorText, fileUrl, useAuth } from "@/lib/api"
-import { CATEGORIES, CITIES, DURATIONS, isValidPhone } from "@/lib/catalog"
+import { CATEGORIES, DURATIONS, isValidPhone } from "@/lib/catalog"
+import { COUNTRIES, CountryContext, citiesOf, countryOf, countryOfCity, phoneExample } from "@/lib/countries"
 import { sanitizeImage } from "@/lib/image"
 import AuthForm from "@/components/AuthForm"
 import ProOffers from "@/components/ProOffers"
@@ -15,7 +16,7 @@ import LiveControls from "@/components/pro/LiveControls"
 import QueuePanel from "@/components/pro/QueuePanel"
 import ProfileExtrasForm from "@/components/pro/ProfileExtrasForm"
 
-type Business = { id: string; name: string; category: string; city: string; bio: string; phone: string; published: boolean; hours: Hour[]; address?: Address; amenities?: string[]; extras?: Extras; live?: Live | null }
+type Business = { id: string; name: string; category: string; city: string; country?: string; bio: string; phone: string; published: boolean; hours: Hour[]; address?: Address; amenities?: string[]; extras?: Extras; live?: Live | null }
 type Work = { id: string; title: string; caption: string; imageUrl: string; tags: string[] }
 type Service = { id: string; name: string; durationMinutes: number; price: number }
 type Sub = { status: string; expiresAt: string | null; planName: string | null } | null
@@ -31,7 +32,8 @@ export default function ProStudio() {
   const [services, setServices] = useState<Service[]>([])
   const [name, setName] = useState("")
   const [category, setCategory] = useState(CATEGORIES[0])
-  const [city, setCity] = useState(CITIES[0])
+  const [country, setCountry] = useState("MA")
+  const [city, setCity] = useState(citiesOf("MA")[0])
   const [bio, setBio] = useState("")
   const [phone, setPhone] = useState("")
   const [published, setPublished] = useState(false)
@@ -48,7 +50,7 @@ export default function ProStudio() {
     const r = await api<{ business: Business | null; services?: Service[]; works?: Work[]; subscription?: Sub }>("/api/me/business")
     if (!r.business) return
     const b = r.business
-    setBusiness(b); setName(b.name); setCategory(b.category); setCity(b.city); setBio(b.bio); setPhone(b.phone); setPublished(b.published)
+    setBusiness(b); setName(b.name); setCategory(b.category); setCountry(b.country ?? countryOfCity(b.city)); setCity(b.city); setBio(b.bio); setPhone(b.phone); setPublished(b.published)
     setServices(r.services ?? []); setPortfolio(r.works ?? []); setSub(r.subscription ?? null)
   }, [])
 
@@ -59,10 +61,10 @@ export default function ProStudio() {
 
   const saveBusiness = async (event: React.FormEvent) => {
     event.preventDefault()
-    if (phone && !isValidPhone(phone)) { setNotice("رقم الهاتف ماشي صحيح (مثال: 0612345678)."); return }
+    if (phone && !isValidPhone(phone, country)) { setNotice("رقم الهاتف غير صحيح."); return }
     setBusy(true); setNotice("")
     try {
-      await api("/api/me/business", { method: "PUT", body: { name, category, city, bio, phone, published } })
+      await api("/api/me/business", { method: "PUT", body: { name, category, city, country, bio, phone, published } })
       await load()
       setNotice(published ? "البروفايل ديالك منشور للعموم." : "تحفظ البروفايل كمسودة.")
     } catch (e) { setNotice(errorText(e, "ما تحفظش البروفايل. تأكد من المعلومات وعاود المحاولة.")) }
@@ -119,7 +121,7 @@ export default function ProStudio() {
   const styleTags = catDef?.styleTags ?? []
 
   const field = "mt-1 w-full rounded-xl border border-border bg-background p-3 focus:outline-none focus:ring-2 focus:ring-ring/40"
-  return <main className="min-h-screen bg-background px-5 py-10 text-foreground sm:px-8">
+  return <CountryContext.Provider value={country}><main className="min-h-screen bg-background px-5 py-10 text-foreground sm:px-8">
     <div className="mx-auto max-w-5xl">
       <a href="/" className="inline-flex items-center gap-2 font-display text-2xl font-bold"><span className="grid h-9 w-9 place-items-center rounded-full bg-primary text-primary-foreground"><Sparkles size={18} aria-hidden="true" /></span>{t("نيولوك")}</a>
       <header className="mb-9 mt-8 max-w-2xl"><p className="text-sm font-semibold text-primary">{t("فضاء المهنيين")}</p><h1 className="mt-3 text-4xl sm:text-5xl">{t("بروفايلك. أعمالك. زبائنك.")}</h1><p className="mt-4 leading-7 text-muted-foreground">{t("سجّل صالونك أو خدمتك الجمالية، شارك أعمالك، وخلي الناس يكتاشفوك حسب المدينة والتخصص.")}</p></header>
@@ -129,8 +131,9 @@ export default function ProStudio() {
           <div className="sm:col-span-2"><h2 className="inline-flex items-center gap-2 text-2xl"><Store size={22} className="text-primary" aria-hidden="true" />{t("معلومات النشاط")}</h2><p className="mt-2 text-sm text-muted-foreground">{t("تقدر تبدل المعلومات والنشر في أي وقت.")}</p><Hint className="mt-3">{t("نبذة واضحة ورقم واتساب صحيح كيخليو الزبناء يثيقو فيك ويحجزو بسرعة.")}</Hint></div>
           <label className="text-sm">{t("اسم الصالون أو الخدمة")}<input required minLength={2} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} className={field} /></label>
           <label className="text-sm">{t("التخصص")}<select value={category} onChange={(e) => setCategory(e.target.value)} className={field}>{CATEGORIES.map((c) => <option key={c} value={c}>{t(c)}</option>)}</select></label>
-          <label className="text-sm">{t("المدينة")}<select value={city} onChange={(e) => setCity(e.target.value)} className={field}>{CITIES.map((c) => <option key={c} value={c}>{t(c)}</option>)}</select></label>
-          <label className="text-sm">{t("واتساب النشاط")}<input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder={t("06… أو +212…")} className={field} /></label>
+          <label className="text-sm">{t("الدولة")}<select value={country} onChange={(e) => { setCountry(e.target.value); setCity(citiesOf(e.target.value)[0]) }} className={field}>{COUNTRIES.map((c) => <option key={c.code} value={c.code}>{t(c.name)}</option>)}</select></label>
+          <label className="text-sm">{t("المدينة")}<select value={city} onChange={(e) => setCity(e.target.value)} className={field}>{citiesOf(country).map((c) => <option key={c} value={c}>{t(c)}</option>)}</select></label>
+          <label className="text-sm">{t("واتساب النشاط")}<input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder={t(phoneExample(country))} dir="ltr" className={field} /></label>
           <label className="text-sm sm:col-span-2">{t("نبذة قصيرة")}<textarea value={bio} maxLength={1000} onChange={(e) => setBio(e.target.value)} rows={3} className={field} /></label>
           <label className="flex items-center gap-3 text-sm sm:col-span-2"><input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} className="h-4 w-4 accent-primary" />{t("نشر البروفايل في دليل نيولوك")}</label>
           <button disabled={busy} className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 font-semibold text-primary-foreground shadow-md disabled:opacity-60 sm:col-span-2">{t("حفظ البروفايل")} <ArrowLeft size={17} /></button>
@@ -139,7 +142,7 @@ export default function ProStudio() {
           <section className="border border-border bg-card p-6"><h2 className="inline-flex items-center gap-2 text-2xl"><Scissors size={22} className="text-primary" aria-hidden="true" />{t("الخدمات والأسعار")}</h2><Hint className="mt-3">{t("كتب الثمن الحقيقي والمدة: الزبون كيختار الوقت على حسابها.")}</Hint>
             <form onSubmit={(e) => void addService(e)} className="mt-5 grid gap-3 sm:grid-cols-[1fr_100px_100px_auto]">
               <input required minLength={2} maxLength={100} value={serviceName} onChange={(e) => setServiceName(e.target.value)} placeholder={t("مثال: تصفيف شعر")} className="rounded-xl border border-border bg-background p-3 text-sm" />
-              <input required min="0" max="100000" type="number" value={servicePrice} onChange={(e) => setServicePrice(e.target.value)} placeholder={t("السعر بالدرهم")} className="rounded-xl border border-border bg-background p-3 text-sm" />
+              <input required min="0" max="100000" type="number" value={servicePrice} onChange={(e) => setServicePrice(e.target.value)} placeholder={`${t("السعر")} (${t(countryOf(country).currency)})`} className="rounded-xl border border-border bg-background p-3 text-sm" />
               <select value={serviceDuration} onChange={(e) => setServiceDuration(Number(e.target.value))} aria-label={t("المدة")} className="rounded-xl border border-border bg-background p-3 text-sm">{DURATIONS.map((d) => <option key={d} value={d}>{d} {t("دقيقة")}</option>)}</select>
               <button disabled={busy} aria-label={t("إضافة خدمة")} className="rounded-xl bg-primary p-3 text-primary-foreground"><Plus size={18} /></button>
             </form>
@@ -176,5 +179,5 @@ export default function ProStudio() {
       <a href="/" className="mt-8 inline-flex items-center gap-2 text-sm text-primary">{t("الرجوع للصفحة الرئيسية")} <ArrowLeft size={16} /></a>
       <p className="mt-12 border-t border-border pt-5 text-xs text-muted-foreground">{t("المعلومات كتتخزن بحسابك، وكل نشاط كيدير تدبير بروفايله وخدماته وأعماله بنفسه.")}</p>
     </div>
-  </main>
+  </main></CountryContext.Provider>
 }

@@ -1,3 +1,4 @@
+import { useCountry } from "@/lib/countries"
 import { useCallback, useEffect, useState } from "react"
 import { Users } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -12,6 +13,7 @@ const writeTicket = (businessId: string, t: Ticket | null) => { try { if (t) loc
 
 export default function WalkinQueue({ businessId, closed }: { businessId: string; closed: boolean }) {
   const { t } = useTranslation()
+  const country = useCountry()
   const [ticket, setTicket] = useState<Ticket | null>(() => readTicket(businessId))
   const [status, setStatus] = useState<Status | null>(null)
   const [name, setName] = useState("")
@@ -37,7 +39,7 @@ export default function WalkinQueue({ businessId, closed }: { businessId: string
 
   const join = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!isValidPhone(phone)) { setMsg("رقم الهاتف ماشي صحيح (مثال: 0612345678)."); return }
+    if (!isValidPhone(phone, country)) { setMsg("رقم الهاتف غير صحيح."); return }
     setBusy(true); setMsg("")
     try {
       const r = await api<Ticket & { position: number; estimatedWaitMinutes: number }>(`/api/businesses/${businessId}/queue`, { body: { name, phone, ...(website ? { website } : {}) } })

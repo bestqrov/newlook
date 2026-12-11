@@ -1,3 +1,4 @@
+import fs from "node:fs"
 import { DateTime } from "luxon"
 import { config } from "../config.js"
 import { Audit, Business, Booking, Lock, Plan, Subscription, isObjectId } from "../models.js"
@@ -5,7 +6,14 @@ import { toMinutes } from "./schedule.js"
 import { categoryByValue } from "../catalog/categories.js"
 
 export const CATEGORIES = ["حلاقة رجالية", "صالون نسائي", "الشعر والتصفيف", "العناية بالبشرة", "الأظافر", "الحمام والسبا", "المكياج"]
-export const CITIES = ["الدار البيضاء", "الرباط", "مراكش", "طنجة", "فاس", "أكادير", "وجدة", "تطوان", "مكناس", "سلا", "القنيطرة", "تمارة", "المحمدية", "الجديدة", "آسفي", "بني ملال", "الناظور", "خريبكة", "سطات", "برشيد", "تازة", "العرائش", "القصر الكبير", "الحسيمة", "خنيفرة", "تيزنيت", "تارودانت", "إنزكان", "آيت ملول", "ورزازات", "الرشيدية", "الصويرة", "شفشاون", "إفران", "الفنيدق", "المضيق", "مرتيل", "أصيلة", "وزان", "سيدي قاسم", "سيدي سليمان", "الخميسات", "الصخيرات", "بوزنيقة", "بنسليمان", "سيدي بنور", "بركان", "تاوريرت", "جرادة", "الدريوش", "الفقيه بن صالح", "قلعة السراغنة", "ابن جرير", "اليوسفية", "شيشاوة", "أزيلال", "صفرو", "الحاجب", "أزرو", "ميدلت", "زاكورة", "تنغير", "كلميم", "طانطان", "العيون", "بوجدور", "السمارة", "الداخلة", "مدينة أخرى"]
+// Countries and their cities (same file as the website: src/lib/countries.json).
+export const COUNTRIES = JSON.parse(fs.readFileSync(new URL("./countries.json", import.meta.url), "utf8"))
+export const COUNTRY_CODES = COUNTRIES.map((c) => c.code)
+export const countryOf = (code) => COUNTRIES.find((c) => c.code === (code || "MA")) ?? COUNTRIES[0]
+export const CITIES = [...new Set(COUNTRIES.flatMap((c) => c.cities))]
+export const cityInCountry = (city, code) => countryOf(code).cities.includes(city)
+/** Mongo filter for a country; businesses created before countries existed are Moroccan. */
+export const countryFilter = (code) => (code === "MA" ? { country: { $in: ["MA", null] } } : { country: code })
 
 // ─── Errors ─────────────────────────────────────────────────────────
 export class HttpError extends Error {
@@ -72,13 +80,20 @@ export function textMatches(text, query) {
   return words.every((w) => (SYNONYMS.get(w) ?? [w]).some((alt) => hay.includes(alt)))
 }
 
-// ─── Phones (Morocco) ───────────────────────────────────────────────
-/** Returns "0XXXXXXXXX" or null. Accepts 06…, +2126…, 002126…, with spaces/dashes. */
-export function normalizePhone(raw) {
-  let p = String(raw || "").replace(/[^\d+]/g, "")
-  p = p.replace(/^(\+|00)212/, "0")
-  if (/^[5-7]\d{8}$/.test(p)) p = "0" + p
-  return /^0[5-7]\d{8}$/.test(p) ? p : null
+// ─── Phones ─────────────────────────────────────────────────────────
+/**
+ * Moroccan numbers stay "0XXXXXXXXX" (as before). Other numbers become "+<country code><number>".
+ * A local number (no + or 00) is read in the given country. Returns null when invalid.
+ */
+export function normalizePhone(raw, country = "MA") {
+  let p = String(raw || "").replace(/[^\d+]/g, "").replace(/^00/, "+")
+  const ma = (x) => { if (/^[5-7]\d{8}$/.test(x)) x = "0" + x; return /^0[5-7]\d{8}$/.test(x) ? x : null }
+  if (p.startsWith("+212")) return ma("0" + p.slice(4))
+  if (p.startsWith("+")) return /^\+[1-9]\d{7,14}$/.test(p) ? p : null
+  const c = countryOf(country)
+  if (c.code === "MA") return ma(p)
+  const local = p.replace(/^0+/, "")
+  return /^\d{6,12}$/.test(local) ? `+${c.dial}${local}` : null
 }
 
 // ─── Subscriptions ──────────────────────────────────────────────────

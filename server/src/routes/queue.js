@@ -37,10 +37,10 @@ publicQueue.post("/businesses/:id/queue", limiter(60 * 60_000, 6), ah(async (req
     lang: z.enum(PUSH_LANGS).optional(),
     website: z.string().max(0).optional(), // honeypot
   }), req.body)
-  const phone = normalizePhone(body.phone)
-  if (!phone) throw badRequest("invalid_phone")
   const b = await Business.findOne({ _id: id, published: true }).lean()
   if (!b || !(await businessIsActive(b._id))) throw notFound()
+  const phone = normalizePhone(body.phone, b.country)
+  if (!phone) throw badRequest("invalid_phone")
   if (!categoryByValue(b.category).features.includes("walkin_queue")) throw badRequest("feature_unavailable")
 
   await expireQueue({ phone })

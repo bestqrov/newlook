@@ -1,3 +1,4 @@
+import { useCountry, useCurrency } from "@/lib/countries"
 import { useEffect, useMemo, useState } from "react"
 import { CalendarCheck, CheckCircle2, MessageCircle } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -24,6 +25,7 @@ type Props = {
 
 export default function BookingWidget({ businessId, services, preset, onClearPreset, needsAudience = false, businessName = "", businessPhone = "" }: Props) {
   const { t, i18n } = useTranslation()
+  const country = useCountry(), cur = useCurrency(), curA = useCurrency("درهماً")
   const [single, setSingle] = useState(services[0]?.id ?? "")
   const [audience, setAudience] = useState<"" | "women" | "men">("")
   const [day, setDay] = useState(0)
@@ -53,7 +55,7 @@ export default function BookingWidget({ businessId, services, preset, onClearPre
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!slot) { setMsg("اختار ساعة من الساعات المتاحة."); return }
-    if (!isValidPhone(phone)) { setMsg("رقم الهاتف ماشي صحيح (مثال: 0612345678)."); return }
+    if (!isValidPhone(phone, country)) { setMsg("رقم الهاتف غير صحيح."); return }
     setBusy(true); setMsg("")
     try {
       await api(`/api/businesses/${businessId}/bookings`, { body: { serviceIds, startsAt: slot, name, phone, ...(needsAudience ? { audience } : {}), ...(website ? { website } : {}) } })
@@ -61,7 +63,7 @@ export default function BookingWidget({ businessId, services, preset, onClearPre
       const when = new Intl.DateTimeFormat("fr-MA", { weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: TZ }).format(new Date(slot))
       setWaUrl(waLink(businessPhone, t("سلام {{business}}، حجزت عندكم عبر نيولوك:\n• الخدمة: {{service}}\n• الموعد: {{when}}\n• الاسم: {{name}}\n• الهاتف: {{phone}}", {
         business: businessName, service: chosen.map((s) => s.name).join(" + "), when, name: name.trim(), phone: phone.trim(),
-      })))
+      }), country))
       setDone(true); setName(""); setPhone(""); setSlot("")
     } catch (err) { setMsg(errorText(err, "هاد الوقت ما بقاش متاح أو المعلومات ناقصة. جرّب وقت آخر.")) }
     finally { setBusy(false) }
@@ -76,9 +78,9 @@ export default function BookingWidget({ businessId, services, preset, onClearPre
     <form onSubmit={(e) => void submit(e)} className="mt-4 space-y-3 text-sm">
       {preset?.length ? <div className="rounded-[var(--radius)] border border-primary p-3">
         <p className="font-semibold">{chosen.map((s) => s.name).join(" + ")}</p>
-        <p className="text-muted-foreground">{chosen.reduce((n, s) => n + s.durationMinutes, 0)} {t("دقيقة")} · {chosen.reduce((n, s) => n + s.price, 0)} {t("درهماً")}</p>
+        <p className="text-muted-foreground">{chosen.reduce((n, s) => n + s.durationMinutes, 0)} {t("دقيقة")} · {chosen.reduce((n, s) => n + s.price, 0)} {t(curA)}</p>
         {onClearPreset && <button type="button" onClick={onClearPreset} className="mt-1 text-xs text-primary">{t("بدّل الخدمة")}</button>}
-      </div> : <select value={single} onChange={(e) => { setSingle(e.target.value); setDone(false) }} className={field}>{services.map((s) => <option key={s.id} value={s.id}>{s.name} — {s.price} {t("درهماً")} · {s.durationMinutes} {t("دقيقة")}</option>)}</select>}
+      </div> : <select value={single} onChange={(e) => { setSingle(e.target.value); setDone(false) }} className={field}>{services.map((s) => <option key={s.id} value={s.id}>{s.name} — {s.price} {t(curA)} · {s.durationMinutes} {t("دقيقة")}</option>)}</select>}
       {needsAudience && <div className="grid grid-cols-2 gap-2">{(["women", "men"] as const).map((a) => <button type="button" key={a} onClick={() => setAudience(a)} className={`rounded-[var(--radius)] border p-3 ${audience === a ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}>{a === "women" ? t("👩 نساء") : t("👨 رجال")}</button>)}</div>}
       <div className="flex gap-2 overflow-x-auto pb-1">{days.map((d, i) => <button type="button" key={i} onClick={() => { setDay(i); setDone(false) }} className={`min-w-16 rounded-[var(--radius)] border p-2 text-center text-xs ${i === day ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}><span className="block">{d.toLocaleDateString(i18n.language || "ar", { weekday: "short", timeZone: TZ })}</span><strong className="text-base">{d.toLocaleDateString("en", { day: "numeric", timeZone: TZ })}</strong></button>)}</div>
       {!ready ? <p className="text-muted-foreground">{t("اختار نساء ولا رجال باش تبان الأوقات.")}</p>

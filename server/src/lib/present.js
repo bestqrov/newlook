@@ -10,7 +10,7 @@ export function presentOne(b, ctx, now = new Date()) {
   const hours = b.hours ?? []
   return {
     id: String(b._id),
-    name: b.name, category: b.category, city: b.city, bio: b.bio ?? "", phone: b.phone ?? "",
+    name: b.name, category: b.category, city: b.city, country: b.country ?? "MA", bio: b.bio ?? "", phone: b.phone ?? "",
     categoryKey: cat.key,
     address: { line: b.address?.line ?? "", district: b.address?.district ?? "", lat: b.address?.lat ?? null, lng: b.address?.lng ?? null },
     amenities: b.amenities ?? [],
