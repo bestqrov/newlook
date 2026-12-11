@@ -1,4 +1,4 @@
-/* NewLook design tokens: palette "Emerald & Brass" · fonts Reem Kufi / IBM Plex Sans Arabic. */
+/* NewLook design tokens: palette "Emerald & Brass" · fonts Cairo / IBM Plex Sans Arabic. */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -62,7 +62,7 @@
        these with a project-specific font system chosen from the prompt, but
        Arabic/RTL and Latin text never fall to plain browser defaults. */
     --font-sans: 'IBM Plex Sans Arabic', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, -apple-system, sans-serif;
-    --font-display: 'Reem Kufi', 'IBM Plex Sans Arabic', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Cairo', 'IBM Plex Sans Arabic', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
 
     --sidebar-background: 40 30% 98%;
     --sidebar-foreground: 240 10% 26%;
@@ -158,6 +158,8 @@
     letter-spacing: -0.022em;
     text-wrap: balance;
   }
+  /* Arabic letters must stay joined: no negative tracking. */
+  [dir="rtl"] :is(h1, h2, h3, h4, h5, h6) { letter-spacing: 0; }
 
   h1 { letter-spacing: -0.032em; line-height: 1.05; }
   h2 { letter-spacing: -0.026em; line-height: 1.1; }
