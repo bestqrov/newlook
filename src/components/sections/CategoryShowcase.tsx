@@ -5,13 +5,13 @@ import { useTranslation } from "react-i18next"
 import { Hint } from "@/components/Hint"
 
 const ITEMS: { name: string; hint: string; Icon: LucideIcon; tone: string }[] = [
-  { name: "حلاقة رجالية", hint: "قصة، لحية وفوطة سخونة", Icon: Scissors, tone: "bg-[#F3E3DC] text-[#8A4B3C]" },
-  { name: "صالون نسائي", hint: "تسريحات وعناية كاملة", Icon: Flower2, tone: "bg-[#F8DDE4] text-[#A23E5C]" },
-  { name: "الشعر والتصفيف", hint: "بروتين، ليساج وصباغة", Icon: Wind, tone: "bg-[#EFE2F5] text-[#7A4A97]" },
-  { name: "العناية بالبشرة", hint: "تنظيف، ماسكات وترطيب", Icon: Sparkles, tone: "bg-[#FBEBD3] text-[#9A6A1C]" },
-  { name: "الأظافر", hint: "مانيكير، بيديكير وجيل", Icon: Hand, tone: "bg-[#FCE1D8] text-[#B4533A]" },
-  { name: "الحمام والسبا", hint: "حمام بلدي، مساج واسترخاء", Icon: Bath, tone: "bg-[#DDEFEA] text-[#2F7564]" },
-  { name: "المكياج", hint: "مكياج المناسبات والعرائس", Icon: Brush, tone: "bg-[#F6E0EC] text-[#94406E]" },
+  { name: "حلاقة رجالية", hint: "قصة، لحية وفوطة سخونة", Icon: Scissors, tone: "bg-[#DCE6EE] text-[#2C4F6B]" },
+  { name: "صالون نسائي", hint: "تسريحات وعناية كاملة", Icon: Flower2, tone: "bg-[#F1E4D3] text-[#85592A]" },
+  { name: "الشعر والتصفيف", hint: "بروتين، ليساج وصباغة", Icon: Wind, tone: "bg-[#E4E3EF] text-[#4F4C7D]" },
+  { name: "العناية بالبشرة", hint: "تنظيف، ماسكات وترطيب", Icon: Sparkles, tone: "bg-[#F7EBCB] text-[#7D5C12]" },
+  { name: "الأظافر", hint: "مانيكير، بيديكير وجيل", Icon: Hand, tone: "bg-[#F3DFD3] text-[#8F4A2B]" },
+  { name: "الحمام والسبا", hint: "حمام بلدي، مساج واسترخاء", Icon: Bath, tone: "bg-[#D9EBE7] text-[#235F55]" },
+  { name: "المكياج", hint: "مكياج المناسبات والعرائس", Icon: Brush, tone: "bg-[#E9E1DA] text-[#664A3A]" },
 ]
 
 export function CategoryShowcase() {
