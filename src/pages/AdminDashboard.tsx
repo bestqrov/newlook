@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { LogOut, Trash2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { api, auth, errorText, fileUrl, useAuth } from "@/lib/api"
+import { api, auth, errorText, fileUrl, refreshAuth, useAuth } from "@/lib/api"
 import { CATEGORIES } from "@/lib/catalog"
 import { citiesOf, countryOfCity } from "@/lib/countries"
 import AdminPayments from "@/components/AdminPayments"
@@ -40,7 +40,12 @@ function AdminLogin() {
       if (step === "password") {
         const r = await auth.login(email, password)
         if (r === "mfa") setStep("code")
-        else { await auth.logout(); setMsg("Ce compte n'est pas administrateur.") }
+        else {
+          // Admin without 2FA (create-admin --no-2fa): the session is already complete.
+          await refreshAuth()
+          const me = await api<{ user: { role: string } | null }>("/api/auth/me")
+          if (me.user?.role !== "admin") { await auth.logout(); setMsg("Ce compte n'est pas administrateur.") }
+        }
       } else {
         await auth.verifyMfa(code)
       }

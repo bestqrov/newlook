@@ -37,3 +37,12 @@ test("validation routes are admin-only", async () => {
   const r = await client()("/api/admin/users")
   assert.equal(r.status, 401)
 })
+
+test("admin without 2FA logs in with password only and reaches admin routes", async () => {
+  const bcrypt = (await import("bcryptjs")).default
+  await users().insertOne({ email: "boss@t.ma", passwordHash: await bcrypt.hash("password12345", 4), role: "admin", totpEnabled: false, tokenVersion: 0, failedLogins: 0, name: "A" })
+  const c = client()
+  const l = await c("/api/auth/login", { body: { email: "boss@t.ma", password: "password12345" } })
+  assert.equal(l.status, 200); assert.equal(l.data.user.role, "admin")
+  assert.equal((await c("/api/admin/users")).status, 200)
+})

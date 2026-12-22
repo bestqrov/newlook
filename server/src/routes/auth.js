@@ -47,7 +47,8 @@ r.post("/login", authLimiter, ah(async (req, res) => {
   if (user.role === "admin") {
     // 2FA is enrolled offline by `npm run create-admin`, never over the web,
     // so a leaked admin password alone can never register a new authenticator.
-    if (!user.totpEnabled) throw new HttpError(403, "mfa_not_configured")
+    // Admin created with `create-admin --no-2fa`: password only.
+    if (!user.totpEnabled) { setSession(res, user, { mfa: true }); return res.json({ user: publicUser(user) }) }
     setMfaPending(res, user)
     return res.json({ mfa: "required" })
   }
