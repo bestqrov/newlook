@@ -49,11 +49,18 @@ export function client() {
 
 export const ALL_DAY = Array.from({ length: 7 }, (_, d) => ({ weekday: d, start: "00:00", end: "23:59" }))
 
+/** Registers an account, approves it in the DB (as the super admin would) and logs in. */
+export async function registerApproved(c, email, password = "password123") {
+  await c("/api/auth/register", { body: { email, password, name: "Pro" } })
+  await mongoose.connection.collection("users").updateOne({ email }, { $set: { status: "approved" } })
+  return c("/api/auth/login", { body: { email, password } })
+}
+
 let seq = 0
 /** Registers a pro, creates a published business (trial subscription), services and hours. */
 export async function createPro(category, { city = "مراكش", services = [{ name: "خدمة", price: 50, durationMinutes: 30 }], hours = ALL_DAY } = {}) {
   const c = client()
-  await c("/api/auth/register", { body: { email: `pro${++seq}-${Date.now()}@t.ma`, password: "password123", name: "Pro" } })
+  await registerApproved(c, `pro${++seq}-${Date.now()}@t.ma`)
   const b = await c("/api/me/business", { method: "PUT", body: { name: `Salon ${seq}`, category, city, published: true } })
   const created = []
   for (const s of services) created.push((await c("/api/me/services", { body: s })).data.service)

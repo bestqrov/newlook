@@ -12,6 +12,8 @@ type Plan = { id: string; code: string; name: string; months: number; price: num
 type Offer = { id: string; serviceName: string; category: string; city: string; clientName: string; proposedPrice: number; status: string }
 type Svc = { id: string; name: string; price: number; durationMinutes: number }
 type Work = { id: string; title: string; imageUrl: string }
+type Account = { id: string; email: string; name: string; status: "pending" | "approved" | "rejected"; createdAt: string }
+const accountLabel: Record<string, string> = { pending: "En attente", approved: "Validé", rejected: "Refusé" }
 type AuditEntry = { id: string; actor: string; action: string; target: string; createdAt: string }
 
 const statusLabel: Record<string, string> = { trial: "Essai", active: "Actif", expired: "Expiré", suspended: "Suspendu" }
@@ -65,14 +67,16 @@ export default function AdminDashboard() {
   const { t } = useTranslation()
   const { user, mfa, ready } = useAuth()
   const isAdmin = !!user && user.role === "admin" && mfa
-  const [tab, setTab] = useState<"overview" | "pros" | "plans" | "offers" | "pay" | "audit">("overview")
+  const [tab, setTab] = useState<"overview" | "accounts" | "pros" | "plans" | "offers" | "pay" | "audit">("overview")
   const [editing, setEditing] = useState<Biz | null>(null)
   const [editSvc, setEditSvc] = useState<Svc[]>([])
   const [editWorks, setEditWorks] = useState<Work[]>([])
   const [biz, setBiz] = useState<Biz[]>([])
   const [plans, setPlans] = useState<Plan[]>([])
   const [offers, setOffers] = useState<Offer[]>([])
-  const [stats, setStats] = useState({ users: 0, revenue: 0 })
+  const [stats, setStats] = useState({ users: 0, pendingUsers: 0, revenue: 0 })
+  const [accounts, setAccounts] = useState<Account[]>([])
+  const [accFilter, setAccFilter] = useState<"pending" | "approved" | "rejected" | "all">("pending")
   const [log, setLog] = useState<AuditEntry[]>([])
   const [msg, setMsg] = useState("")
   const [q, setQ] = useState("")
@@ -82,11 +86,13 @@ export default function AdminDashboard() {
       api<{ businesses: Biz[] }>("/api/admin/businesses"),
       api<{ plans: Plan[] }>("/api/admin/plans"),
       api<{ offers: Offer[] }>("/api/admin/offers"),
-      api<{ users: number; revenue: number }>("/api/admin/stats"),
+      api<{ users: number; pendingUsers: number; revenue: number }>("/api/admin/stats"),
     ])
     setBiz(b.businesses); setPlans(p.plans); setOffers(o.offers); setStats(s)
   }, [])
   useEffect(() => { if (isAdmin) void load().catch((e) => setMsg(adminErr(e, "Chargement impossible."))) }, [isAdmin, load])
+  const loadAccounts = useCallback(() => api<{ users: Account[] }>(`/api/admin/users?status=${accFilter}`).then((r) => setAccounts(r.users)).catch(() => {}), [accFilter])
+  useEffect(() => { if (isAdmin && tab === "accounts") void loadAccounts() }, [isAdmin, tab, loadAccounts])
   useEffect(() => { if (isAdmin && tab === "audit") void api<{ entries: AuditEntry[] }>("/api/admin/audit").then((r) => setLog(r.entries)).catch(() => {}) }, [isAdmin, tab])
 
   /** Runs an admin action, shows the result, reloads the lists. */
@@ -99,6 +105,10 @@ export default function AdminDashboard() {
   if (!user || (user.role === "admin" && !mfa)) return <AdminLogin />
   if (!isAdmin) return <main dir="ltr" className="grid min-h-screen place-items-center px-5 text-center"><div><h1 className="text-3xl">{t("Vous n'avez pas les droits d'administrateur")}</h1><button onClick={() => void auth.logout()} className="mt-4 text-primary">{t("Se déconnecter")}</button></div></main>
 
+  const decide = (a: Account, action: "approve" | "reject") => {
+    if (action === "reject" && !window.confirm(t("Refuser le compte {{email}} ?", { email: a.email }))) return
+    void run(() => api(`/api/admin/users/${a.id}/${action}`, { method: "POST" }), action === "approve" ? "Compte validé." : "Compte refusé.", "Action impossible.").then(() => loadAccounts())
+  }
   const togglePublish = (b: Biz) => run(() => api(`/api/admin/businesses/${b.id}`, { method: "PATCH", body: { published: !b.published } }), "Statut de publication mis à jour.", "Impossible de changer le statut.")
   const removeBiz = (b: Biz) => { if (window.confirm(t("Supprimer « {{name}} » définitivement ?", { name: b.name }))) void run(() => api(`/api/admin/businesses/${b.id}`, { method: "DELETE" }), "Activité supprimée.", "Impossible de supprimer l'activité.") }
   const setPlan = (b: Biz, planId: string) => { if (planId) void run(() => api(`/api/admin/businesses/${b.id}/plan`, { body: { planId } }), `Abonnement activé pour ${b.name}.`, "Impossible d'activer l'abonnement.") }
@@ -128,15 +138,22 @@ export default function AdminDashboard() {
 
   const activeSubs = biz.filter((b) => b.subscription?.status === "active")
   const filtered = biz.filter((b) => `${b.name} ${b.city} ${b.category}`.toLowerCase().includes(q.toLowerCase()))
-  const statList = [["Utilisateurs", stats.users], ["Professionnels", biz.length], ["Publiés", biz.filter((b) => b.published).length], ["Abonnements actifs", activeSubs.length], ["Paiements validés (MAD)", stats.revenue], ["Offres ouvertes", offers.filter((o) => o.status === "open").length]]
+  const statList = [["Inscriptions en attente", stats.pendingUsers], ["Utilisateurs", stats.users], ["Professionnels", biz.length], ["Publiés", biz.filter((b) => b.published).length], ["Abonnements actifs", activeSubs.length], ["Paiements validés (MAD)", stats.revenue], ["Offres ouvertes", offers.filter((o) => o.status === "open").length]]
 
   return <div dir="ltr" lang="fr" className="min-h-screen bg-background text-foreground">
     <header className="border-b border-border bg-card"><div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5"><span className="font-display text-2xl font-bold">{t("NewLook · Administration")}</span><div className="flex items-center gap-5 text-sm"><a href="/" className="text-muted-foreground">{t("Voir le site")}</a><button onClick={() => void auth.logout()} className="inline-flex items-center gap-2 text-primary"><LogOut size={16} />{t("Déconnexion")}</button></div></div></header>
     <main className="mx-auto max-w-6xl px-5 py-8">
-      <nav className="mb-6 flex flex-wrap gap-2 text-sm">{([["overview", "Vue d'ensemble"], ["pros", "Professionnels et abonnements"], ["plans", "Forfaits et tarifs"], ["offers", "Offres clients"], ["pay", "Paiements"], ["audit", "Journal d'activité"]] as const).map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 ${tab === k ? "bg-primary text-primary-foreground" : "border border-border"}`}>{t(l)}</button>)}</nav>
+      <nav className="mb-6 flex flex-wrap gap-2 text-sm">{([["overview", "Vue d'ensemble"], ["accounts", stats.pendingUsers ? `Inscriptions (${stats.pendingUsers})` : "Inscriptions"], ["pros", "Professionnels et abonnements"], ["plans", "Forfaits et tarifs"], ["offers", "Offres clients"], ["pay", "Paiements"], ["audit", "Journal d'activité"]] as const).map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 ${tab === k ? "bg-primary text-primary-foreground" : "border border-border"}`}>{t(l)}</button>)}</nav>
       {msg && <p role="status" className="mb-5 border-s-2 border-primary bg-muted p-3 text-sm">{t(msg)}</p>}
       {tab === "pay" && <AdminPayments onChange={() => void load()} />}
       {tab === "overview" && <div className="grid grid-cols-2 gap-4 md:grid-cols-3">{statList.map(([l, v]) => <div key={l} className={box}><p className="text-xs text-muted-foreground">{t(String(l))}</p><p className="mt-2 font-display text-4xl">{String(v)}</p></div>)}</div>}
+      {tab === "accounts" && <section>
+        <div className="mb-4 flex flex-wrap gap-2 text-sm">{(["pending", "approved", "rejected", "all"] as const).map((k) => <button key={k} onClick={() => setAccFilter(k)} className={`px-3 py-1 ${accFilter === k ? "bg-primary text-primary-foreground" : "border border-border"}`}>{t(k === "all" ? "Tous" : accountLabel[k])}</button>)}</div>
+        <div className="space-y-3">{accounts.map((a) => <article key={a.id} className={`${box} flex flex-wrap items-center justify-between gap-3 text-sm`}>
+          <div><strong>{a.name || "—"}</strong> · {a.email}<p className="text-xs text-muted-foreground">{t("Inscrit le")} {new Date(a.createdAt).toLocaleString("fr-FR")} · {t(accountLabel[a.status])}</p></div>
+          <div className="flex gap-3">{a.status !== "approved" && <button onClick={() => decide(a, "approve")} className="bg-primary px-4 py-2 font-semibold text-primary-foreground">{t("Valider")}</button>}{a.status !== "rejected" && <button onClick={() => decide(a, "reject")} className="border border-destructive px-4 py-2 text-destructive">{t("Refuser")}</button>}</div>
+        </article>)}{accounts.length === 0 && <p className="text-sm text-muted-foreground">{t("Aucun compte.")}</p>}</div>
+      </section>}
       {tab === "pros" && <section><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Rechercher par nom, ville ou spécialité")} className={`${input} mb-4 w-full max-w-sm`} />
         <div className="space-y-3">{filtered.map((b) => { const s = b.subscription; return <article key={b.id} className={`${box} grid gap-3 md:grid-cols-[1.4fr_1fr_auto] md:items-center`}>
           <div><h3 className="text-xl">{b.name} {!b.published && <span className="text-xs text-muted-foreground">{t("(brouillon)")}</span>}</h3><p className="text-sm text-muted-foreground">{b.category} · {b.city} · {b.phone || "—"}</p><p className="mt-1 text-xs">{t("Abonnement :")} <strong>{s ? t(statusLabel[s.status] ?? s.status) : t("Aucun")}</strong>{s?.planName && ` · ${s.planName}`}{s?.expiresAt && ` · expire le ${new Date(s.expiresAt).toLocaleDateString("fr-FR")}`}</p></div>

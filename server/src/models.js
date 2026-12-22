@@ -21,6 +21,9 @@ const UserSchema = new Schema({
   passwordHash: { type: String, required: true },
   name: { type: String, default: "", maxlength: 80 },
   role: { type: String, enum: ["user", "admin"], default: "user" },
+  // Account validation by the super admin. No default on purpose: accounts created
+  // before this field existed have none and count as approved (see isApproved).
+  status: { type: String, enum: ["pending", "approved", "rejected"] },
   totpSecret: { type: String, default: null },
   totpPendingSecret: { type: String, default: null },
   totpEnabled: { type: Boolean, default: false },

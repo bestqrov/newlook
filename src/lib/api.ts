@@ -50,9 +50,9 @@ export const auth = {
     set({ user: r.user ?? null, mfa: false, ready: true })
     return "ok"
   },
+  /** New accounts wait for the super admin's validation: no session is opened. */
   async register(email: string, password: string, name: string) {
-    const r = await api<{ user: User }>("/api/auth/register", { body: { email, password, name } })
-    set({ user: r.user, mfa: false, ready: true })
+    await api<{ pending: boolean }>("/api/auth/register", { body: { email, password, name } })
   },
   async verifyMfa(code: string) {
     const r = await api<{ user: User }>("/api/auth/mfa/verify", { body: { code } })
@@ -77,6 +77,8 @@ export function errorText(e: unknown, fallback = "وقع مشكل. عاود ال
     network: "ما قدرناش نتصلو بالسيرفر. تأكد من الأنترنيت.",
     invalid_credentials: "البريد الإلكتروني أو كلمة المرور غالطين.",
     account_locked: "الحساب تبلوكا 15 دقيقة بسبب محاولات كثيرة.",
+    account_pending: "حسابك فانتظار موافقة الإدارة. غادي تقدر تدخل ملي يتقبل.",
+    account_rejected: "تم رفض هاد الحساب. تواصل مع الإدارة.",
     email_taken: "هاد البريد الإلكتروني مسجل من قبل. دخل بحسابك.",
     invalid_input: "تأكد من المعلومات اللي دخلتي.",
     invalid_phone: "رقم الهاتف ماشي صحيح (مثال: 0612345678).",

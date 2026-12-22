@@ -52,7 +52,7 @@ export const loadUser = ah(async (req, _res, next) => {
     try {
       const p = jwt.verify(raw, config.jwtSecret, { algorithms: ["HS256"] })
       const u = await User.findById(p.sub)
-      if (u && u.tokenVersion === p.tv) { req.user = u; req.session = { mfa: !!p.mfa } }
+      if (u && u.tokenVersion === p.tv && isApproved(u)) { req.user = u; req.session = { mfa: !!p.mfa } }
     } catch { /* invalid / expired token → anonymous */ }
   }
   next()
@@ -71,3 +71,6 @@ export function requireAdmin(req, _res, next) {
 }
 
 export const publicUser = (u) => u && ({ id: String(u._id), email: u.email, name: u.name, role: u.role })
+
+/** Admins and accounts without a status (created before validation existed) are approved. */
+export const isApproved = (u) => u.role === "admin" || !u.status || u.status === "approved"

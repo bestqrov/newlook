@@ -10,6 +10,27 @@ import { PRIVATE_DIR, PUBLIC_DIR, privateFile, removeUpload } from "../lib/uploa
 const r = Router()
 r.use(requireAdmin)
 
+// ─── Account validation ────────────────────────────────────────────
+r.get("/users", ah(async (req, res) => {
+  const { status } = parse(z.object({ status: z.enum(["pending", "approved", "rejected", "all"]).default("pending") }), req.query)
+  const filter = { role: "user" }
+  if (status === "approved") filter.$or = [{ status: "approved" }, { status: { $exists: false } }]
+  else if (status !== "all") filter.status = status
+  const list = await User.find(filter).sort({ createdAt: -1 }).limit(500).lean()
+  res.json({ users: list.map((u) => ({ id: String(u._id), email: u.email, name: u.name, status: u.status ?? "approved", createdAt: u.createdAt })) })
+}))
+
+r.post("/users/:id/:action(approve|reject)", ah(async (req, res) => {
+  const id = requireId(req.params.id)
+  const approve = req.params.action === "approve"
+  // Rejecting also bumps tokenVersion, so any open session ends at once.
+  const update = approve ? { $set: { status: "approved" } } : { $set: { status: "rejected" }, $inc: { tokenVersion: 1 } }
+  const u = await User.findOneAndUpdate({ _id: id, role: "user" }, update, { new: true })
+  if (!u) throw notFound()
+  await audit(req, approve ? "user.approve" : "user.reject", id, { email: u.email })
+  res.json({ ok: true, status: u.status })
+}))
+
 // ─── Businesses ─────────────────────────────────────────────────────
 r.get("/businesses", ah(async (_req, res) => {
   const [biz, subs] = await Promise.all([
@@ -217,11 +238,12 @@ r.get("/audit", ah(async (_req, res) => {
 }))
 
 r.get("/stats", ah(async (_req, res) => {
-  const [users, approved] = await Promise.all([
+  const [users, pendingUsers, approved] = await Promise.all([
     User.countDocuments(),
+    User.countDocuments({ role: "user", status: "pending" }),
     Payment.aggregate([{ $match: { status: "approved" } }, { $group: { _id: null, total: { $sum: "$amount" } } }]),
   ])
-  res.json({ users, revenue: approved[0]?.total ?? 0 })
+  res.json({ users, pendingUsers, revenue: approved[0]?.total ?? 0 })
 }))
 
 export default r

@@ -5,7 +5,7 @@ import { authenticator } from "otplib"
 import { limiter } from "../lib/limits.js"
 import { User } from "../models.js"
 import { HttpError, ah, parse } from "../lib/common.js"
-import { clearSession, publicUser, readMfaPending, setMfaPending, setSession } from "../lib/auth.js"
+import { clearSession, isApproved, publicUser, readMfaPending, setMfaPending, setSession } from "../lib/auth.js"
 
 const r = Router()
 authenticator.options = { window: 1 }
@@ -24,9 +24,9 @@ const credentials = z.object({
 r.post("/register", authLimiter, ah(async (req, res) => {
   const body = parse(credentials.extend({ name: z.string().trim().max(80).optional().default("") }), req.body)
   if (await User.exists({ email: body.email })) throw new HttpError(409, "email_taken")
-  const user = await User.create({ email: body.email, name: body.name, passwordHash: await bcrypt.hash(body.password, 12) })
-  setSession(res, user)
-  res.status(201).json({ user: publicUser(user) })
+  // New accounts wait for the super admin's validation: no session until approved.
+  await User.create({ email: body.email, name: body.name, passwordHash: await bcrypt.hash(body.password, 12), status: "pending" })
+  res.status(201).json({ pending: true })
 }))
 
 r.post("/login", authLimiter, ah(async (req, res) => {
@@ -42,6 +42,7 @@ r.post("/login", authLimiter, ah(async (req, res) => {
     throw new HttpError(401, "invalid_credentials")
   }
   await User.updateOne({ _id: user._id }, { failedLogins: 0, lockUntil: null })
+  if (!isApproved(user)) throw new HttpError(403, user.status === "rejected" ? "account_rejected" : "account_pending")
 
   if (user.role === "admin") {
     // 2FA is enrolled offline by `npm run create-admin`, never over the web,
